@@ -296,6 +296,51 @@ def test_cas_i_arrivee_a_quai_avant_nor_plus_6h():
     assert demurrage_usd == pytest.approx(25_000 / 24 * 4)
 
 
+
+def test_cas_j_exclusion_l_emporte_sur_taux_reduit_pendant_laytime():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        # Arrivée à quai après NOR + 6 h : le laytime démarre bien à 14:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 02:00
+    ]
+    # Panne du navire pendant le laytime : exclue
+    interruptions = [
+        Interruption(
+            start=paris(2026, 1, 5, 20),  # lundi 20:00
+            end=paris(2026, 1, 5, 23),  # lundi 23:00
+            reason="panne du navire",
+        ),
+    ]
+    # Tempête qui chevauche la fin de la panne (lundi 22:00-23:00)
+    reduced_rate_periods = [
+        ReducedRatePeriod(
+            start=paris(2026, 1, 5, 22),  # lundi 22:00
+            end=paris(2026, 1, 6, 1),  # mardi 01:00
+            factor=0.5,
+            reason="tempête",
+        ),
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party,
+        events,
+        interruptions=interruptions,
+        reduced_rate_periods=reduced_rate_periods,
+    )
+
+    # Départ lundi 14:00 -> mercredi 02:00 = 36 h ; 36 h - 3 h de panne = 33 h
+    assert used_hours == pytest.approx(33)
+    # Demurrage dès mardi 17:00 (6 h avant la panne + 18 h après) : 33 - 24 = 9 h
+    assert demurrage_hours == pytest.approx(9)
+    # 3 h de tempête, dont 1 h pendant la panne -> 2 h retenues
+    # (9 - 2 x 0,5) x 25 000 / 24 = 8 333,33 USD
+    assert demurrage_usd == pytest.approx((9 - 2 * 0.5) * 25_000 / 24)
+
 # --- Time bar ---------------------------------------------------------------
 # HYPOTHÈSE DU PROJET : 90 jours est une VALEUR FICTIVE (ordre de grandeur
 # cité dans la pratique, chaque charte fixe sa propre durée, voir README).
