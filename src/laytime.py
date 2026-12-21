@@ -167,7 +167,8 @@ def compute_laytime(
         factor = 1  # pas de période réduite : taux plein
     # Ex. facteur 0.5 : chaque heure réduite "économise" une demi-heure
     billed_hours = demurrage_hours - reduced_hours * (1 - factor)
-    demurrage_usd = charter_party.demurrage_rate_usd_per_day / 24 * billed_hours
+    # On multiplie par les heures avant de diviser par 24 (voir README)
+    demurrage_usd = charter_party.demurrage_rate_usd_per_day * billed_hours / 24
 
     return used_hours, demurrage_hours, demurrage_usd
 
