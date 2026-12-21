@@ -1,0 +1,59 @@
+"""Modèle de données minimal : navire, cargaison, charte-partie, événements.
+
+Toutes les données utilisées avec ce modèle sont fictives.
+"""
+
+from dataclasses import dataclass
+from datetime import datetime
+from enum import Enum
+from zoneinfo import ZoneInfo
+
+# HYPOTHÈSE MÉTIER : toutes les heures sont exprimées dans le fuseau de Paris
+# (Europe/Paris, avec passage heure d'été / heure d'hiver).
+# Choix de simplification : les ports ARA sont dans ce même fuseau.
+PORT_TZ = ZoneInfo("Europe/Paris")
+
+
+@dataclass
+class Vessel:
+    """Le navire (caractéristiques fictives)."""
+
+    name: str
+    loa_m: float  # longueur hors tout (Length Overall), en mètres
+    beam_m: float  # largeur, en mètres
+    max_draft_m: float  # tirant d'eau maximal, en mètres
+    dwt_max_mt: float  # port en lourd maximal (deadweight), en tonnes métriques
+
+
+@dataclass
+class Cargo:
+    """La cargaison."""
+
+    product: str  # ex. "diesel"
+    quantity_mt: float  # tonnes métriques
+
+
+@dataclass
+class CharterParty:
+    """Les termes commerciaux de la charte-partie."""
+
+    # HYPOTHÈSE MÉTIER : le laytime autorisé est une durée fixe en heures,
+    # pas un calcul à partir d'une cadence (tonnes par jour).
+    laytime_allowed_hours: float
+    demurrage_rate_usd_per_day: float
+
+
+class EventType(Enum):
+    """Les types d'événements de la chronologie."""
+
+    NOR_TENDERED = "NOR"
+    OPS_START = "début chargement/déchargement"
+    OPS_END = "fin chargement/déchargement"
+
+
+@dataclass
+class Event:
+    """Un événement daté de la chronologie (timestamp en heure de Paris)."""
+
+    type: EventType
+    timestamp: datetime
