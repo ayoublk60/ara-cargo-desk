@@ -1,8 +1,8 @@
 # ARA Cargo Desk
 
 > **Statut : projet en cours.** Le moteur de laytime gère le début et la fin du laytime
-> (avec l'arrivée à quai), les périodes exclues, le taux de demurrage réduit, la règle
-> « once on demurrage » et le time bar. Toutes les règles sont des hypothèses d'école.
+> (avec l'arrivée à quai et un délai de grâce réglable par charte), les périodes exclues,
+> le taux de demurrage réduit, la règle « once on demurrage » et le time bar. Toutes les règles sont des hypothèses d'école.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
@@ -20,6 +20,7 @@ Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de
 - Taux de demurrage : 25 000 USD par jour, valeur fictive. Valeur d'illustration, du même ordre de grandeur que les taux observés sur le marché des MR (de l'ordre de plusieurs dizaines de milliers de USD par jour). Dans une vraie charte, ce taux est négocié et fixé dans la partie I.
 - Quantité : 37 000 t, valeur fictive, ordre de grandeur d'une cargaison de MR.
 - Laytime alloué (24 h, 36 h selon les cas) : valeur fictive d'illustration, sans source de marché.
+- Délai de grâce après la NOR : 6 h par défaut (hypothèse d'école, clause 6) ; 12 h dans le cas L, valeur fictive.
 
 ## Taux de demurrage et taux horaire
 
@@ -61,7 +62,9 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 
 ### Décompte du laytime (inspiré de l'ASBATANKVOY)
 
-- **Début** : le plus tôt entre NOR + 6 h et l'arrivée à quai (clause 6).
+- **Début** : le plus tôt entre NOR + délai de grâce et l'arrivée à quai (clause 6). Le
+  délai de grâce est un paramètre de la charte (`nor_grace_hours`), 6 h par défaut,
+  hypothèse d'école.
 - **Fin** : déconnexion des tuyaux (clause 11).
 - **Périodes exclues du laytime** (clause 7) : panne ou état du navire, trajet de l'ancrage
   au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par
@@ -75,12 +78,14 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 
 ### Ce que le code applique aujourd'hui
 
+- **Délai de grâce** : `CharterParty.nor_grace_hours`, 6 h par défaut. Chaque charte peut
+  fixer le sien. Aucun contrôle n'est fait sur la valeur : elle doit être positive.
 - **Arrivée à quai** : le début du laytime utilise `BERTH_ALL_FAST`. S'il est absent de la
   chronologie, le code se replie sur `OPS_START` (simplification des premiers cas).
 - **Simplification** : la fin du laytime reste `OPS_END`, à la place de la déconnexion des
   tuyaux. Le type `HOSES_DISCONNECTED` existe dans le modèle mais n'est pas encore utilisé.
 - **Attente de quai hors du contrôle de l'affréteur** (clause 6) : pas de mécanisme
-  dédié. L'utilisateur la déclare par une `Interruption` allant de NOR + 6 h jusqu'à
+  dédié. L'utilisateur la déclare par une `Interruption` allant de NOR + délai de grâce jusqu'à
   `BERTH_ALL_FAST`, avec le motif « attente de quai hors du contrôle de l'affréteur ».
 - **Périodes exclues** : on les passe à `compute_laytime` sous forme de liste d'`Interruption`
   (début, fin, motif). Toute interruption passée est exclue du laytime. Seule la partie

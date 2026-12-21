@@ -46,6 +46,10 @@ class CharterParty:
     # cité dans la pratique ; chaque charte fixe sa propre durée, voir README).
     # Champ avec valeur par défaut : il doit venir après les autres.
     time_bar_days: int = 90
+    # HYPOTHÈSE D'ÉCOLE : délai de grâce après la NOR, en heures (clause 6 de
+    # l'ASBATANKVOY : 6 h par défaut). Chaque charte peut fixer le sien.
+    # Valeur supposée positive : aucun contrôle n'est fait.
+    nor_grace_hours: float = 6
 
 
 class EventType(Enum):

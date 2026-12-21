@@ -17,14 +17,15 @@ Ingénieur, niveau Python prépa. Je dois comprendre chaque ligne que j'envoie s
 ## Hypothèses métier
 HYPOTHÈSES D'ÉCOLE inspirées de la charte ASBATANKVOY (formulaire vierge, octobre 1977).
 Ce n'est pas une charte réelle.
-- Début du laytime : le plus tôt entre NOR + 6 h et l'arrivée à quai (clause 6)
+- Début du laytime : le plus tôt entre NOR + délai de grâce et l'arrivée à quai (clause 6)
+- Délai de grâce : paramètre nor_grace_hours de CharterParty (float), 6 h par défaut, hypothèse d'école ; valeur supposée positive, non contrôlée
 - Fin du laytime : déconnexion des tuyaux (clause 11)
 - Périodes exclues du laytime (clause 7) : panne ou état du navire, trajet de l'ancrage au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par l'armateur ou le port
 - Périodes qui comptent dans le laytime : déplacement entre postes (clause 9), interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7)
 - Facteur 0,5 sur le taux de demurrage (le laytime n'est pas concerné) : tempête, incendie, explosion, grève ou panne chez l'affréteur ou le fournisseur (clause 8). Une période réduite compte qu'elle tombe pendant le laytime ou le demurrage : heures réduites = min(heures de demurrage ; total des heures réduites), heures facturées = demurrage − heures réduites × (1 − facteur). Hypothèse : elle retarde l'opération d'autant d'heures que sa durée (sentences d'arbitrage citées par Skuld, indice, pas règle établie). Heures communes avec une interruption pendant le laytime non comptées. Un seul facteur (sinon ValueError)
 - Jours de semaine / week-ends / fériés : heures comptées en continu ("running hours", définition BIMCO 2013), tout compte ; aucun calendrier de jours fériés modélisé
 - Arrivée à quai : le début du laytime utilise BERTH_ALL_FAST, avec repli sur OPS_START s'il est absent. Simplification actuelle : la fin reste OPS_END à la place de HOSES_DISCONNECTED (pas encore utilisé)
-- Attente de quai hors du contrôle de l'affréteur (clause 6) : déclarée par l'utilisateur comme Interruption de NOR + 6 h à BERTH_ALL_FAST ; le programme ne juge pas si elle est excusable, sans déclaration le temps compte
+- Attente de quai hors du contrôle de l'affréteur (clause 6) : déclarée par l'utilisateur comme Interruption de NOR + délai de grâce à BERTH_ALL_FAST ; le programme ne juge pas si elle est excusable, sans déclaration le temps compte
 - Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
 - Time bar : time_bar_days dans CharterParty, 90 jours par défaut (VALEUR FICTIVE). Réclamation dans les temps si date <= OPS_END + time_bar_days (is_claim_in_time). Ne vient pas de l'ASBATANKVOY de base ; sources : HFW "Demurrage time bar clauses", cas Amalie Essberger 2019, cours de M. Becard (cours 1, diapo 59)
 
@@ -32,7 +33,7 @@ Ce n'est pas une charte réelle.
 src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, pytest.ini pour que les tests trouvent src/.
 
 ## À faire sur le moteur de laytime
-1. Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.
+1. ~~Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.~~ Fait.
 2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
 3. ~~Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".~~ Fait.
 4. ~~Ajouter un champ time bar.~~ Fait.

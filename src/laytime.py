@@ -7,9 +7,6 @@ from datetime import timedelta
 
 from models import CharterParty, Event, EventType, Interruption, ReducedRatePeriod
 
-# HYPOTHÈSE MÉTIER : délai de grâce de 6 h après la NOR.
-NOR_GRACE_HOURS = 6
-
 
 def find_timestamp(events, event_type):
     """Renvoie la date du premier événement du type demandé."""
@@ -69,11 +66,12 @@ def compute_laytime(
     """Calcule (heures utilisées, heures de demurrage, montant USD).
 
     HYPOTHÈSES MÉTIER :
-    - début du laytime = au plus tôt entre NOR + 6 h et l'arrivée à quai
+    - début du laytime = au plus tôt entre NOR + délai de grâce de la charte
+      (nor_grace_hours, 6 h par défaut, hypothèse d'école) et l'arrivée à quai
       (BERTH_ALL_FAST, ou OPS_START à défaut : simplification) ;
     - attente de quai hors du contrôle de l'affréteur (clause 6) : pas de
       mécanisme dédié. L'utilisateur la déclare par une Interruption (de
-      NOR + 6 h à BERTH_ALL_FAST). Le programme ne juge pas si l'attente
+      NOR + délai de grâce à BERTH_ALL_FAST). Le programme ne juge pas si l'attente
       est excusable : si rien n'est déclaré, le temps compte ;
     - fin du laytime = fin de l'opération (OPS_END) ;
     - running hours (définition BIMCO 2013) : les heures sont comptées en
@@ -119,7 +117,7 @@ def compute_laytime(
     if berth is None:
         berth = find_timestamp(events, EventType.OPS_START)
 
-    laytime_start = min(nor + timedelta(hours=NOR_GRACE_HOURS), berth)
+    laytime_start = min(nor + timedelta(hours=charter_party.nor_grace_hours), berth)
 
     # Moment où le laytime autorisé est épuisé (l'horloge s'arrête pendant
     # les interruptions qui tombent dans le laytime)

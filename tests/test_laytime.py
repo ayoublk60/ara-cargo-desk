@@ -4,7 +4,8 @@ Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main
 (sauf mention contraire dans le test).
 
 Règles testées (hypothèses métier, voir README) :
-- le laytime démarre au plus tôt entre NOR + 6 h et l'arrivée à quai
+- le laytime démarre au plus tôt entre NOR + délai de grâce (6 h par défaut,
+  réglable par charte) et l'arrivée à quai
   (BERTH_ALL_FAST, ou OPS_START à défaut) ;
 - il se termine à la fin de l'opération (OPS_END) ;
 - running hours : les heures sont comptées en continu, week-ends et jours
@@ -346,6 +347,49 @@ def test_cas_j_exclusion_l_emporte_sur_taux_reduit_pendant_laytime():
     # 3 h de tempête, dont 1 h pendant la panne -> 2 h retenues
     # (9 - 2 x 0,5) x 25 000 / 24 = 8 333,33 USD
     assert demurrage_usd == pytest.approx((9 - 2 * 0.5) * 25_000 / 24)
+
+
+# --- Délai de grâce réglable par charte -------------------------------------
+# Mêmes dates pour les deux tests ; seul le délai de grâce de la charte change.
+
+
+def events_cas_l():
+    return [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 6, 10)),  # mardi 10:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 02:00
+    ]
+
+
+def test_cas_l_delai_de_grace_12_h():
+    # Délai de grâce de la charte : 12 h (valeur fictive)
+    cp = CharterParty(
+        laytime_allowed_hours=24,
+        demurrage_rate_usd_per_day=25_000,
+        nor_grace_hours=12,
+    )
+    used, demurrage_hours, demurrage_usd = compute_laytime(cp, events_cas_l())
+    # Départ = min(NOR + 12 h = lundi 20:00, OPS_START = mardi 10:00) = lundi 20:00
+    # lundi 20:00 -> mercredi 02:00 = 30 h
+    assert used == 30
+    # 30 h - 24 h autorisées
+    assert demurrage_hours == 6
+    # 25 000 x 6 / 24
+    assert demurrage_usd == pytest.approx(6_250)
+
+
+def test_cas_l_delai_de_grace_par_defaut_6_h():
+    # Pas de délai indiqué : 6 h par défaut
+    cp = CharterParty(laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000)
+    used, demurrage_hours, demurrage_usd = compute_laytime(cp, events_cas_l())
+    # Départ = min(NOR + 6 h = lundi 14:00, OPS_START = mardi 10:00) = lundi 14:00
+    # lundi 14:00 -> mercredi 02:00 = 36 h
+    assert used == 36
+    # 36 h - 24 h autorisées
+    assert demurrage_hours == 12
+    # 25 000 x 12 / 24
+    assert demurrage_usd == pytest.approx(12_500)
+
 
 # --- Time bar ---------------------------------------------------------------
 # HYPOTHÈSE DU PROJET : 90 jours est une VALEUR FICTIVE (ordre de grandeur
