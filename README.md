@@ -11,7 +11,21 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 
 ## Portée du projet
 
-Ce projet modélise les règles de laytime et de demurrage d'un affrètement au voyage de tanker (cargaisons de diesel en zone ARA), d'après le formulaire ASBATANKVOY. Il ne couvre pas les affrètements de vrac sec (par exemple GENCON), qui suivent d'autres règles.
+Ce projet modélise les règles de laytime et de demurrage d'un affrètement au voyage de tanker, d'après le formulaire ASBATANKVOY (formulaire vierge de 1977, sans avenants). Il ne couvre pas le vrac sec (par exemple GENCON), qui suit d'autres règles.
+
+Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de diesel en zone ARA (Amsterdam-Rotterdam-Anvers). Tous les cas, noms de navires, dates et montants sont fictifs et servent à illustrer les calculs.
+
+## Valeurs fictives
+
+- Taux de demurrage : 25 000 USD par jour, valeur fictive. Valeur d'illustration, du même ordre de grandeur que les taux observés sur le marché des MR (de l'ordre de plusieurs dizaines de milliers de USD par jour). Dans une vraie charte, ce taux est négocié et fixé dans la partie I.
+- Quantité : 37 000 t, valeur fictive, ordre de grandeur d'une cargaison de MR.
+- Laytime alloué (24 h, 36 h selon les cas) : valeur fictive d'illustration, sans source de marché.
+
+## Taux de demurrage et taux horaire
+
+Le taux de demurrage est exprimé par jour (partie I de l'ASBATANKVOY) et facturé à l'heure au prorata (clause 8). Le taux horaire est donc le taux journalier divisé par 24. Les arrondis ne se font qu'à la fin du calcul : on multiplie par les heures avant de diviser.
+
+Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points Worldscale (en pourcentage d'un tarif de référence, converti en USD par tonne) et dépend de la route et de la quantité. Le demurrage s'exprime en USD par jour et dépend du temps perdu. Les deux sont fixés dans la même charte, mais indépendamment. Le module de laytime utilise le demurrage ; le fret sera utilisé par le module coût et marge.
 
 ## Structure
 
@@ -95,6 +109,15 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 
 ## Limites connues
 
+- **Hypothèses d'école** : les règles sont des hypothèses d'école inspirées de
+  l'ASBATANKVOY, pas un avis juridique.
+- **Pas de despatch** : voir la section « Despatch : non modélisé ».
+- **Début et fin du laytime simplifiés** : le début du laytime utilise l'arrivée à quai
+  (`OPS_START` ou `BERTH_ALL_FAST`) et la fin utilise `OPS_END`, par simplification (la
+  clause 11 prévoit la déconnexion des tuyaux).
+- **Demi-taux de demurrage** : il suppose qu'un événement concerné retarde l'opération
+  pendant toute sa durée ; c'est une hypothèse de projet, indiquée par des décisions
+  d'arbitrage rapportées, pas une règle générale.
 - **Changement d'heure non géré** : lors d'un passage heure d'été / heure d'hiver, les
   durées sont calculées en heures d'horloge, pas en temps réellement écoulé (écart
   possible d'1 h). Règle à fixer.
@@ -104,6 +127,7 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Attente de quai non jugée** : le programme ne juge pas si l'attente de quai est hors du
   contrôle de l'affréteur. C'est l'utilisateur qui le déclare. S'il ne déclare rien, le
   temps d'attente compte comme laytime utilisé.
+- **Time bar, valeur** : la valeur de 90 jours est fictive.
 - **Time bar, documents justificatifs** : les documents justificatifs exigés (journaux de
   temps, NOR, journaux de pompage, lettres de protestation) ne sont pas modélisés.
 - **Time bar, document manquant** : les conséquences d'un document manquant (réclamation
