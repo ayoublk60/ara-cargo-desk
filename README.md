@@ -29,8 +29,14 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 - **Week-ends** : SHINC, les week-ends et fériés comptent.
 - **Montant du demurrage** : prorata horaire du taux journalier (taux / 24 × heures).
 
-Limite connue : lors d'un changement d'heure, les durées sont calculées en heures
-d'horloge, pas en temps réellement écoulé (écart possible d'1 h). Règle à fixer.
-
 Pas encore fixés : exceptions (météo, panne terminal), règle « une fois en demurrage,
 toujours en demurrage ».
+
+## Limites connues
+
+- **Changement d'heure non géré** : lors d'un passage heure d'été / heure d'hiver, les
+  durées sont calculées en heures d'horloge, pas en temps réellement écoulé (écart
+  possible d'1 h). Règle à fixer.
+- **Montants en flottants** : les heures et les montants en USD sont des nombres à virgule
+  (`float`), sans arrondi comptable. Un montant peut donc afficher des décimales
+  inattendues (ex. `6250.000000001`).

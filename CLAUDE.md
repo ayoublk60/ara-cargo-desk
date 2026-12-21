@@ -22,3 +22,10 @@ Ingénieur, niveau Python prépa. Je dois comprendre chaque ligne que j'envoie s
 
 ## Structure
 src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet.
+
+## À faire sur le moteur de laytime
+1. Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.
+2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
+3. Gérer les arrêts et exceptions (météo, panne terminal) et la règle "once on demurrage".
+4. Ajouter un champ time bar.
+5. Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.
