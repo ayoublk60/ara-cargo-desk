@@ -66,7 +66,13 @@ def compute_laytime(
     - SHINC : tout le temps compte, week-ends compris ;
     - montant = prorata horaire du taux journalier ;
     - toute Interruption passée ici est une période EXCLUE du laytime ;
-      seule la partie située entre le début du laytime et OPS_END est retirée ;
+      seule la partie située PENDANT LE LAYTIME (avant le début du
+      demurrage) est retirée ;
+    - once on demurrage, always on demurrage (droit anglais, exceptions
+      possibles selon la charte ; sources : Schofield "Laytime and
+      Demurrage", BIMCO, Steamship Mutual) : une fois le demurrage
+      commencé, les interruptions ne retirent plus rien et le demurrage
+      court jusqu'à OPS_END ;
     - les interruptions ne se chevauchent pas entre elles (sinon une même
       heure serait retirée deux fois) ;
     - une ReducedRatePeriod multiplie le taux par son facteur, seulement
@@ -74,16 +80,15 @@ def compute_laytime(
       laytime ne change rien au montant) ;
     - les heures de demurrage renvoyées sont le temps réel : le facteur ne
       change que le montant ;
-    - si une période réduite chevauche une interruption, l'exclusion
-      l'emporte : l'heure exclue n'est pas facturée du tout ;
+    - les interruptions ne comptent que pendant le laytime et les périodes
+      réduites que pendant le demurrage : les deux ne peuvent donc pas se
+      chevaucher dans le calcul ;
     - les périodes réduites ne se chevauchent pas entre elles.
 
     Limites connues :
     - Python calcule l'écart entre deux dates du même fuseau en heures
       d'horloge. Lors d'un changement d'heure, le résultat peut différer
       d'une heure du temps réellement écoulé. Règle à fixer.
-    - Une interruption pendant le demurrage est aussi retirée (jusqu'à
-      OPS_END). Ce n'est PAS la règle "once on demurrage", qui reste à fixer.
     """
     nor = find_timestamp(events, EventType.NOR_TENDERED)
     ops_start = find_timestamp(events, EventType.OPS_START)
@@ -91,33 +96,33 @@ def compute_laytime(
 
     laytime_start = min(nor + timedelta(hours=NOR_GRACE_HOURS), ops_start)
 
+    # Moment où le laytime autorisé est épuisé (l'horloge s'arrête pendant
+    # les interruptions qui tombent dans le laytime)
+    demurrage_start = find_demurrage_start(
+        laytime_start, charter_party.laytime_allowed_hours, interruptions
+    )
+
     # total_seconds() donne la durée en secondes ; / 3600 pour des heures
     gross_hours = (ops_end - laytime_start).total_seconds() / 3600
 
-    # On retire les périodes exclues, limitées à la fenêtre du laytime
+    # On ne retire les interruptions que pendant le laytime : la fenêtre
+    # s'arrête au début du demurrage (ou à OPS_END s'il n'y a pas de demurrage).
+    # Once on demurrage, always on demurrage : rien n'est retiré après.
+    laytime_window_end = min(demurrage_start, ops_end)
     excluded_hours = 0
     for interruption in interruptions:
-        excluded_hours += overlap_hours(interruption, laytime_start, ops_end)
+        excluded_hours += overlap_hours(interruption, laytime_start, laytime_window_end)
 
     used_hours = gross_hours - excluded_hours
 
     # Pas de demurrage négatif : si on finit avant, c'est 0
     demurrage_hours = max(0, used_hours - charter_party.laytime_allowed_hours)
 
-    # Fenêtre de demurrage : du moment où le laytime est épuisé jusqu'à OPS_END
-    demurrage_start = find_demurrage_start(
-        laytime_start, charter_party.laytime_allowed_hours, interruptions
-    )
-
-    # Pour chaque période réduite, on ne garde que la partie dans le demurrage,
-    # moins la partie déjà exclue par une interruption (l'exclusion l'emporte)
+    # Pour chaque période réduite, on ne garde que la partie dans le demurrage
+    # (du début du demurrage jusqu'à OPS_END)
     discount_hours = 0
     for period in reduced_rate_periods:
-        window_start = max(period.start, demurrage_start)
-        window_end = min(period.end, ops_end)
         reduced_hours = overlap_hours(period, demurrage_start, ops_end)
-        for interruption in interruptions:
-            reduced_hours -= overlap_hours(interruption, window_start, window_end)
         # Ex. facteur 0.5 : chaque heure réduite "économise" une demi-heure
         discount_hours += reduced_hours * (1 - period.factor)
 

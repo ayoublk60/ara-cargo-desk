@@ -141,3 +141,37 @@ def test_cas_d_tempete_demi_taux_pendant_demurrage():
     assert demurrage_hours == pytest.approx(12)
     # 10 h à taux plein + 2 h de tempête à demi-taux = 11 458,33 USD
     assert demurrage_usd == pytest.approx((10 + 2 * 0.5) * 25_000 / 24)
+
+
+def test_cas_e_panne_pendant_demurrage_non_retiree():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        # Arrivée à quai, représentée par OPS_START (simplification actuelle)
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 02:00
+    ]
+    # Panne du navire pendant le demurrage : once on demurrage, always on
+    # demurrage -> elle ne retire rien
+    interruptions = [
+        Interruption(
+            start=paris(2026, 1, 6, 20),  # mardi 20:00
+            end=paris(2026, 1, 6, 22),  # mardi 22:00
+            reason="panne du navire",
+        ),
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events, interruptions=interruptions
+    )
+
+    # Départ = lundi 14:00 -> mercredi 02:00 = 36 h ; demurrage dès mardi 14:00,
+    # la panne de mardi 20:00-22:00 tombe dans le demurrage : rien n'est retiré
+    assert used_hours == pytest.approx(36)
+    # 36 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(12)
+    # 25 000 / 24 * 12
+    assert demurrage_usd == pytest.approx(12_500)

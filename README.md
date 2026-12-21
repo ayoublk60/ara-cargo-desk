@@ -57,7 +57,13 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   existent dans le modèle mais ne sont pas encore utilisés par le calcul.
 - **Périodes exclues** : on les passe à `compute_laytime` sous forme de liste d'`Interruption`
   (début, fin, motif). Toute interruption passée est exclue du laytime. Seule la partie
-  située entre le début du laytime et `OPS_END` est retirée.
+  située pendant le laytime (avant le début du demurrage) est retirée.
+- **Hypothèse : once on demurrage, always on demurrage** (« une fois en demurrage,
+  toujours en demurrage »). Règle du droit anglais, avec des exceptions possibles selon
+  la charte. Une fois le demurrage commencé, les interruptions ne retirent plus rien : le
+  demurrage court jusqu'à `OPS_END`. Seules les périodes à taux réduit peuvent encore
+  modifier le montant. Sources : Schofield, *Laytime and Demurrage* ; BIMCO ;
+  Steamship Mutual.
 - **Hypothèse** : les interruptions ne se chevauchent pas entre elles (sinon une même heure
   serait retirée deux fois).
 - **Taux réduit** : on passe à `compute_laytime` une liste de `ReducedRatePeriod`
@@ -65,13 +71,13 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   de la période située dans le demurrage. Une tempête pendant le laytime ne change rien
   au montant. Les heures de demurrage renvoyées restent le temps réel ; seul le montant
   est réduit.
-- **Hypothèse** : si une période réduite chevauche une interruption exclue, l'exclusion
-  l'emporte (l'heure exclue n'est pas facturée du tout).
+- **Interruption et taux réduit** : les interruptions ne comptent que pendant le laytime,
+  les périodes à taux réduit que pendant le demurrage. Les deux ne peuvent donc pas se
+  chevaucher dans le calcul.
 - **Hypothèse** : les périodes réduites ne se chevauchent pas entre elles.
 
 ### Pas encore fixés
 
-- Règle « une fois en demurrage, toujours en demurrage ».
 - **Time bar** : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard.
 
 ## Limites connues
@@ -82,9 +88,6 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Montants en flottants** : les heures et les montants en USD sont des nombres à virgule
   (`float`), sans arrondi comptable. Un montant peut donc afficher des décimales
   inattendues (ex. `6250.000000001`).
-- **Interruptions pendant le demurrage** : elles sont aussi retirées (jusqu'à `OPS_END`).
-  Ce n'est **pas** la règle « une fois en demurrage, toujours en demurrage », qui reste
-  à fixer.
 
 ## Pourquoi une panne du navire est exclue du laytime
 

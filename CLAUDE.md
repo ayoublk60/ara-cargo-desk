@@ -24,7 +24,7 @@ Ce n'est pas une charte réelle.
 - Facteur 0,5 sur le taux de demurrage, seulement pour le temps passé en demurrage : tempête, incendie, explosion, grève ou panne chez l'affréteur ou le fournisseur (clause 8)
 - Jours de semaine / week-ends / fériés : SHINC, tout compte
 - Simplification actuelle : le code utilise OPS_START et OPS_END à la place de l'arrivée à quai et de la déconnexion des tuyaux. Les types BERTH_ALL_FAST et HOSES_DISCONNECTED existent dans EventType mais ne sont pas encore utilisés par le calcul
-- Une fois en demurrage, toujours en demurrage : oui/non à fixer
+- Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
 - Time bar : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard
 
 ## Structure
@@ -33,7 +33,7 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 ## À faire sur le moteur de laytime
 1. Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.
 2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
-3. ~~Gérer les périodes exclues (clause 7) et le demi-taux de demurrage (clause 8).~~ Fait. Reste : la règle "once on demurrage".
+3. ~~Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".~~ Fait.
 4. Ajouter un champ time bar.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.
 6. Utiliser BERTH_ALL_FAST et HOSES_DISCONNECTED dans le calcul à la place de OPS_START et OPS_END (nouveaux cas calculés à la main, où l'arrivée à quai et le début de l'opération diffèrent).
