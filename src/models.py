@@ -49,6 +49,10 @@ class EventType(Enum):
     NOR_TENDERED = "NOR"
     OPS_START = "début chargement/déchargement"
     OPS_END = "fin chargement/déchargement"
+    # Événements de l'ASBATANKVOY (hypothèses d'école, voir README).
+    # Pas encore utilisés par le calcul, qui s'appuie sur OPS_START et OPS_END.
+    BERTH_ALL_FAST = "arrivée à quai"  # navire amarré au poste (clause 6)
+    HOSES_DISCONNECTED = "déconnexion des tuyaux"  # fin du laytime (clause 11)
 
 
 @dataclass
