@@ -85,3 +85,13 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Interruptions pendant le demurrage** : elles sont aussi retirées (jusqu'à `OPS_END`).
   Ce n'est **pas** la règle « une fois en demurrage, toujours en demurrage », qui reste
   à fixer.
+
+## Pourquoi une panne du navire est exclue du laytime
+
+Une panne du navire est un retard dont l'armateur est responsable. Le laytime est le temps alloué à l'affréteur pour charger ou décharger : il est donc mis en pause pendant la panne, et ce temps n'est pas compté dans le temps utilisé. Sans cette règle, l'affréteur paierait du demurrage pour un retard qu'il n'a pas causé. Cette règle s'inspire de la clause 7 du formulaire ASBATANKVOY (hypothèse d'école, pas une charte réelle).
+
+Exemple : laytime autorisé 24 h, opération de 26 h au total, dont 3 h de panne du navire. Sans la panne, le calcul donnerait 2 h de demurrage. Avec la panne, le temps utilisé est de 23 h, donc 0 h de demurrage et 0 USD.
+
+## Limite connue : pas de despatch
+
+Dans l'exemple ci-dessus, 23 h utilisées pour 24 h autorisées laissent 1 h de temps gagné. Certaines chartes récompensent ce temps gagné par une prime appelée despatch, versée à l'affréteur. Ce mécanisme n'est pas modélisé dans ce projet : quand le laytime n'est pas dépassé, le résultat est simplement 0 h de demurrage et 0 USD. Je n'ai pas trouvé de clause de despatch dans le texte du formulaire ASBATANKVOY consulté pour ce projet.

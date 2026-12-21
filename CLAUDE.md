@@ -33,7 +33,7 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 ## À faire sur le moteur de laytime
 1. Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.
 2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
-3. Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".
+3. ~~Gérer les périodes exclues (clause 7) et le demi-taux de demurrage (clause 8).~~ Fait. Reste : la règle "once on demurrage".
 4. Ajouter un champ time bar.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.
 6. Utiliser BERTH_ALL_FAST et HOSES_DISCONNECTED dans le calcul à la place de OPS_START et OPS_END (nouveaux cas calculés à la main, où l'arrivée à quai et le début de l'opération diffèrent).
