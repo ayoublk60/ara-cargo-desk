@@ -1,6 +1,7 @@
 # ARA Cargo Desk
 
-> **Statut : projet en cours.** Le moteur de laytime n'est pas encore écrit.
+> **Statut : projet en cours.** Le moteur de laytime ne gère que le cas de base
+> (début, fin, demurrage), sans exceptions.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
@@ -15,7 +16,10 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 
 ## Hypothèses métier
 
-À valider avec une vraie clause de charte-partie. Cette liste sera complétée au fur et à mesure.
+**HYPOTHÈSES D'ÉCOLE**, inspirées de la charte ASBATANKVOY (formulaire vierge, octobre 1977).
+Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à aucun contrat.
+
+### Paramètres généraux
 
 - **Fuseau horaire** : toutes les heures sont exprimées dans le fuseau de Paris
   (`Europe/Paris`, avec passage heure d'été / heure d'hiver). On simplifie : les ports ARA
@@ -23,14 +27,32 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 - **Laytime autorisé** : une durée fixe en heures, définie dans la charte-partie.
   Pas de calcul à partir d'une cadence (tonnes par jour).
 - **Taux de demurrage** : un montant en USD par jour, défini dans la charte-partie.
-
-- **Début du laytime** : au plus tôt entre NOR + 6 h et le début de l'opération.
-- **Fin du laytime** : à la fin de l'opération (`OPS_END`).
 - **Week-ends** : SHINC, les week-ends et fériés comptent.
 - **Montant du demurrage** : prorata horaire du taux journalier (taux / 24 × heures).
 
-Pas encore fixés : exceptions (météo, panne terminal), règle « une fois en demurrage,
-toujours en demurrage ».
+### Décompte du laytime (inspiré de l'ASBATANKVOY)
+
+- **Début** : le plus tôt entre NOR + 6 h et l'arrivée à quai (clause 6).
+- **Fin** : déconnexion des tuyaux (clause 11).
+- **Périodes exclues du laytime** (clause 7) : panne ou état du navire, trajet de l'ancrage
+  au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par
+  l'armateur ou le port.
+- **Périodes qui comptent** : déplacement entre postes (clause 9), interdiction de nuit
+  imposée par l'affréteur ou le destinataire (clause 7).
+- **Demi-taux de demurrage** (clause 8) : facteur 0,5 sur le taux, seulement pour le temps
+  passé en demurrage, en cas de tempête, incendie, explosion, grève ou panne chez
+  l'affréteur ou le fournisseur.
+
+### Ce que le code applique aujourd'hui
+
+- **Simplification** : le code utilise `OPS_START` et `OPS_END` à la place de l'arrivée à
+  quai et de la déconnexion des tuyaux.
+- Les périodes exclues et le demi-taux ne sont **pas encore codés**.
+
+### Pas encore fixés
+
+- Règle « une fois en demurrage, toujours en demurrage ».
+- **Time bar** : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer.
 
 ## Limites connues
 
