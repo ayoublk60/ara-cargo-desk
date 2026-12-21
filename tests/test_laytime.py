@@ -474,3 +474,43 @@ def test_charte_valeurs_a_zero_acceptees():
         nor_grace_hours=0,
         time_bar_days=0,
     )
+
+
+# --- Contrôles de cohérence : périodes prises une à une (règles 2, 4, 6) ----
+# La fin doit être strictement après le début (fin = début est refusé).
+
+
+def test_interruption_fin_avant_debut_refusee():
+    with pytest.raises(ValueError, match="la fin .* doit être après le début"):
+        Interruption(paris(2026, 1, 5, 12), paris(2026, 1, 5, 10), "panne du navire")
+
+
+def test_interruption_fin_egale_debut_refusee():
+    with pytest.raises(ValueError, match="la fin .* doit être après le début"):
+        Interruption(paris(2026, 1, 5, 10), paris(2026, 1, 5, 10), "panne du navire")
+
+
+def test_periode_reduite_fin_avant_debut_refusee():
+    with pytest.raises(ValueError, match="la fin .* doit être après le début"):
+        ReducedRatePeriod(paris(2026, 1, 5, 12), paris(2026, 1, 5, 10), 0.5, "tempête")
+
+
+def test_periode_reduite_fin_egale_debut_refusee():
+    with pytest.raises(ValueError, match="la fin .* doit être après le début"):
+        ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 10), 0.5, "tempête")
+
+
+def test_facteur_negatif_refuse():
+    with pytest.raises(ValueError, match="Facteur de taux réduit hors de"):
+        ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), -0.5, "tempête")
+
+
+def test_facteur_superieur_a_1_refuse():
+    with pytest.raises(ValueError, match="Facteur de taux réduit hors de"):
+        ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), 1.5, "tempête")
+
+
+def test_facteurs_0_et_1_acceptes():
+    # Bornes comprises : pas d'erreur
+    ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), 0, "tempête")
+    ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), 1, "tempête")

@@ -14,6 +14,15 @@ from zoneinfo import ZoneInfo
 PORT_TZ = ZoneInfo("Europe/Paris")
 
 
+def check_period(kind, start, end, reason):
+    """Lève une ValueError si la fin n'est pas strictement après le début."""
+    if end <= start:
+        raise ValueError(
+            f'{kind} "{reason}" : la fin ({end:%d/%m/%Y %H:%M}) doit être '
+            f"après le début ({start:%d/%m/%Y %H:%M})"
+        )
+
+
 @dataclass
 class Vessel:
     """Le navire (caractéristiques fictives)."""
@@ -104,6 +113,9 @@ class Interruption:
     end: datetime
     reason: str  # motif, en texte libre (ex. "panne du navire")
 
+    def __post_init__(self):
+        check_period("Interruption", self.start, self.end, self.reason)
+
 
 @dataclass
 class ReducedRatePeriod:
@@ -117,3 +129,12 @@ class ReducedRatePeriod:
     end: datetime
     factor: float  # multiplicateur du taux (ex. 0.5 = demi-taux)
     reason: str  # motif, en texte libre (ex. "tempête")
+
+    def __post_init__(self):
+        check_period("Période à taux réduit", self.start, self.end, self.reason)
+        # Bornes comprises : 0 (demurrage non facturé) et 1 (pas de réduction)
+        if not 0 <= self.factor <= 1:
+            raise ValueError(
+                f'Facteur de taux réduit hors de [0 ; 1] pour "{self.reason}" : '
+                f"{self.factor}"
+            )
