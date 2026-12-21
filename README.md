@@ -44,8 +44,8 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Périodes exclues du laytime** (clause 7) : panne ou état du navire, trajet de l'ancrage
   au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par
   l'armateur ou le port.
-- **Périodes qui comptent** : déplacement entre postes (clause 9), interdiction de nuit
-  imposée par l'affréteur ou le destinataire (clause 7).
+- **Périodes qui comptent dans le laytime** : déplacement entre postes (clause 9),
+  interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7).
 - **Demi-taux de demurrage** (clause 8) : facteur 0,5 sur le taux, seulement pour le temps
   passé en demurrage, en cas de tempête, incendie, explosion, grève ou panne chez
   l'affréteur ou le fournisseur.
@@ -60,7 +60,7 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 ### Pas encore fixés
 
 - Règle « une fois en demurrage, toujours en demurrage ».
-- **Time bar** : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer.
+- **Time bar** : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard.
 
 ## Limites connues
 

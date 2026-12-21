@@ -20,12 +20,12 @@ Ce n'est pas une charte réelle.
 - Début du laytime : le plus tôt entre NOR + 6 h et l'arrivée à quai (clause 6)
 - Fin du laytime : déconnexion des tuyaux (clause 11)
 - Périodes exclues du laytime (clause 7) : panne ou état du navire, trajet de l'ancrage au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par l'armateur ou le port
-- Périodes qui comptent : déplacement entre postes (clause 9), interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7)
+- Périodes qui comptent dans le laytime : déplacement entre postes (clause 9), interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7)
 - Facteur 0,5 sur le taux de demurrage, seulement pour le temps passé en demurrage : tempête, incendie, explosion, grève ou panne chez l'affréteur ou le fournisseur (clause 8)
 - Jours de semaine / week-ends / fériés : SHINC, tout compte
 - Simplification actuelle : le code utilise OPS_START et OPS_END à la place de l'arrivée à quai et de la déconnexion des tuyaux. Les types BERTH_ALL_FAST et HOSES_DISCONNECTED existent dans EventType mais ne sont pas encore utilisés par le calcul
 - Une fois en demurrage, toujours en demurrage : oui/non à fixer
-- Time bar : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer
+- Time bar : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard
 
 ## Structure
 src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, pytest.ini pour que les tests trouvent src/.
