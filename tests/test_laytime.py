@@ -16,7 +16,7 @@ from datetime import datetime
 
 import pytest
 
-from laytime import compute_laytime
+from laytime import compute_laytime, is_claim_in_time
 from models import (
     PORT_TZ,
     CharterParty,
@@ -294,3 +294,41 @@ def test_cas_i_arrivee_a_quai_avant_nor_plus_6h():
     assert demurrage_hours == pytest.approx(4)
     # 25 000 / 24 * 4 = 4 166,67 USD
     assert demurrage_usd == pytest.approx(25_000 / 24 * 4)
+
+
+# --- Time bar ---------------------------------------------------------------
+# HYPOTHÈSE DU PROJET : 90 jours est une VALEUR FICTIVE (ordre de grandeur
+# cité dans la pratique, chaque charte fixe sa propre durée, voir README).
+# Date limite = OPS_END + 90 jours = mardi 7 avril 2026 à 02:00 (heure de Paris).
+
+
+def charter_party_time_bar_90_jours():
+    return CharterParty(
+        laytime_allowed_hours=24,
+        demurrage_rate_usd_per_day=25_000,
+        time_bar_days=90,  # valeur fictive
+    )
+
+
+def events_time_bar():
+    return [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 7 janvier 02:00
+    ]
+
+
+def test_time_bar_reclamation_a_la_date_limite_dans_les_temps():
+    # Réclamation le 7 avril 2026 à 02:00 : égale à la date limite -> dans les temps
+    claim_date = paris(2026, 4, 7, 2)
+    assert is_claim_in_time(
+        charter_party_time_bar_90_jours(), events_time_bar(), claim_date
+    )
+
+
+def test_time_bar_reclamation_une_heure_apres_hors_delai():
+    # Réclamation le 7 avril 2026 à 03:00 : 1 h après la date limite -> hors délai
+    claim_date = paris(2026, 4, 7, 3)
+    assert not is_claim_in_time(
+        charter_party_time_bar_90_jours(), events_time_bar(), claim_date
+    )

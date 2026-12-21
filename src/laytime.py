@@ -170,3 +170,23 @@ def compute_laytime(
     demurrage_usd = charter_party.demurrage_rate_usd_per_day / 24 * billed_hours
 
     return used_hours, demurrage_hours, demurrage_usd
+
+
+def is_claim_in_time(charter_party: CharterParty, events: list[Event], claim_date):
+    """Renvoie True si la réclamation de demurrage est dans les temps.
+
+    HYPOTHÈSE DU PROJET (time bar) :
+    - date limite = OPS_END + time_bar_days (90 jours par défaut, valeur
+      fictive : chaque charte fixe sa propre durée) ;
+    - la réclamation est dans les temps si sa date est inférieure ou égale
+      à la date limite : l'instant exact de la date limite compte ;
+    - OPS_END est un substitut simplifié de l'achèvement du déchargement.
+
+    Limites connues : les documents justificatifs et les conséquences d'un
+    document manquant ne sont pas modélisés (voir README). Comme pour le
+    laytime, les jours sont ajoutés en heures d'horloge (changement d'heure
+    non géré).
+    """
+    ops_end = find_timestamp(events, EventType.OPS_END)
+    deadline = ops_end + timedelta(days=charter_party.time_bar_days)
+    return claim_date <= deadline

@@ -41,6 +41,11 @@ class CharterParty:
     # pas un calcul à partir d'une cadence (tonnes par jour).
     laytime_allowed_hours: float
     demurrage_rate_usd_per_day: float
+    # HYPOTHÈSE DU PROJET : délai pour réclamer le demurrage, en jours après
+    # OPS_END. 90 jours est une VALEUR FICTIVE par défaut (ordre de grandeur
+    # cité dans la pratique ; chaque charte fixe sa propre durée, voir README).
+    # Champ avec valeur par défaut : il doit venir après les autres.
+    time_bar_days: int = 90
 
 
 class EventType(Enum):

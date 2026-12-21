@@ -88,10 +88,6 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   erreur (`ValueError`).
 - **Hypothèse** : les périodes réduites ne se chevauchent pas entre elles.
 
-### Pas encore fixés
-
-- **Time bar** : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard.
-
 ## Limites connues
 
 - **Changement d'heure non géré** : lors d'un passage heure d'été / heure d'hiver, les
@@ -103,6 +99,36 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Attente de quai non jugée** : le programme ne juge pas si l'attente de quai est hors du
   contrôle de l'affréteur. C'est l'utilisateur qui le déclare. S'il ne déclare rien, le
   temps d'attente compte comme laytime utilisé.
+- **Time bar, documents justificatifs** : les documents justificatifs exigés (journaux de
+  temps, NOR, journaux de pompage, lettres de protestation) ne sont pas modélisés.
+- **Time bar, document manquant** : les conséquences d'un document manquant (réclamation
+  entièrement perdue ou en partie) ne sont pas modélisées : la jurisprudence est partagée
+  (Eternity 2008 contre l'avis non contraignant dans Amalie Essberger 2019).
+- **Time bar, point de départ** : le point de départ réel est souvent l'achèvement du
+  déchargement du dernier lot, pas `OPS_END`.
+
+## Time bar (hypothèse du projet)
+
+Règle retenue :
+
+- Champ `time_bar_days` dans `CharterParty`, fixé à **90 jours** par défaut. C'est une
+  **valeur fictive**.
+- Une réclamation de demurrage est dans les temps si sa date est inférieure ou égale à
+  `OPS_END` + `time_bar_days` : l'instant exact de la date limite compte. La fonction
+  `is_claim_in_time` fait cette vérification.
+
+Justification :
+
+- Le formulaire ASBATANKVOY de base ne contient pas de time bar. Il est ajouté par des
+  clauses supplémentaires dans les chartes réelles (ex. cas Amalie Essberger, 2019, sur
+  une charte ASBATANKVOY amendée).
+- Le cabinet HFW (article "Demurrage time bar clauses") indique que ce délai est souvent
+  de 90 jours et qu'il court à partir de l'achèvement du déchargement. Nous utilisons
+  `OPS_END` comme substitut simplifié.
+- Le cours de M. Becard (cours 1, diapositive 59) mentionne qu'il existe un time bar dans
+  les contrats, sans donner de durée.
+- La valeur de 90 jours est donc un ordre de grandeur cité dans la pratique, pas une règle
+  générale : chaque charte fixe sa propre durée.
 
 ## Pourquoi une panne du navire est exclue du laytime
 

@@ -26,7 +26,7 @@ Ce n'est pas une charte réelle.
 - Arrivée à quai : le début du laytime utilise BERTH_ALL_FAST, avec repli sur OPS_START s'il est absent. Simplification actuelle : la fin reste OPS_END à la place de HOSES_DISCONNECTED (pas encore utilisé)
 - Attente de quai hors du contrôle de l'affréteur (clause 6) : déclarée par l'utilisateur comme Interruption de NOR + 6 h à BERTH_ALL_FAST ; le programme ne juge pas si elle est excusable, sans déclaration le temps compte
 - Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
-- Time bar : ne vient pas de l'ASBATANKVOY, hypothèse à sourcer plus tard
+- Time bar : time_bar_days dans CharterParty, 90 jours par défaut (VALEUR FICTIVE). Réclamation dans les temps si date <= OPS_END + time_bar_days (is_claim_in_time). Ne vient pas de l'ASBATANKVOY de base ; sources : HFW "Demurrage time bar clauses", cas Amalie Essberger 2019, cours de M. Becard (cours 1, diapo 59)
 
 ## Structure
 src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, pytest.ini pour que les tests trouvent src/.
@@ -35,6 +35,6 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 1. Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.
 2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
 3. ~~Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".~~ Fait.
-4. Ajouter un champ time bar.
+4. ~~Ajouter un champ time bar.~~ Fait.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.
 6. Utiliser BERTH_ALL_FAST et HOSES_DISCONNECTED dans le calcul à la place de OPS_START et OPS_END (nouveaux cas calculés à la main, où l'arrivée à quai et le début de l'opération diffèrent).
