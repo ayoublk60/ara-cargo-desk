@@ -84,6 +84,8 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   chronologie, le code se replie sur `OPS_START` (simplification des premiers cas).
 - **Simplification** : la fin du laytime reste `OPS_END`, à la place de la déconnexion des
   tuyaux. Le type `HOSES_DISCONNECTED` existe dans le modèle mais n'est pas encore utilisé.
+- **Documents de cargaison** : hypothèse d'école, ils sont traités pendant les opérations.
+  Le navire n'attend pas de documents après la fin des opérations.
 - **Attente de quai hors du contrôle de l'affréteur** (clause 6) : pas de mécanisme
   dédié. L'utilisateur la déclare par une `Interruption` allant de NOR + délai de grâce jusqu'à
   `BERTH_ALL_FAST`, avec le motif « attente de quai hors du contrôle de l'affréteur ».
@@ -122,7 +124,10 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Pas de despatch** : voir la section « Despatch : non modélisé ».
 - **Début et fin du laytime simplifiés** : le début du laytime utilise l'arrivée à quai
   (`OPS_START` ou `BERTH_ALL_FAST`) et la fin utilise `OPS_END`, par simplification (la
-  clause 11 prévoit la déconnexion des tuyaux).
+  clause 11 prévoit la déconnexion des tuyaux). `OPS_END` peut venir après la déconnexion
+  des tuyaux : ce temps compte alors dans le laytime, ce qui avantage l'armateur par
+  rapport à la clause 11. Les étapes après pompage (vidange et soufflage des lignes,
+  jaugeage, échantillons, calcul des quantités) ne sont pas détaillées.
 - **Demi-taux de demurrage** : il suppose qu'un événement concerné retarde l'opération
   pendant toute sa durée ; c'est une hypothèse de projet, indiquée par des décisions
   d'arbitrage rapportées, pas une règle générale.

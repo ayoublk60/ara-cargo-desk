@@ -24,7 +24,8 @@ Ce n'est pas une charte réelle.
 - Périodes qui comptent dans le laytime : déplacement entre postes (clause 9), interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7)
 - Facteur 0,5 sur le taux de demurrage (le laytime n'est pas concerné) : tempête, incendie, explosion, grève ou panne chez l'affréteur ou le fournisseur (clause 8). Une période réduite compte qu'elle tombe pendant le laytime ou le demurrage : heures réduites = min(heures de demurrage ; total des heures réduites), heures facturées = demurrage − heures réduites × (1 − facteur). Hypothèse : elle retarde l'opération d'autant d'heures que sa durée (sentences d'arbitrage citées par Skuld, indice, pas règle établie). Heures communes avec une interruption pendant le laytime non comptées. Un seul facteur (sinon ValueError)
 - Jours de semaine / week-ends / fériés : heures comptées en continu ("running hours", définition BIMCO 2013), tout compte ; aucun calendrier de jours fériés modélisé
-- Arrivée à quai : le début du laytime utilise BERTH_ALL_FAST, avec repli sur OPS_START s'il est absent. Simplification actuelle : la fin reste OPS_END à la place de HOSES_DISCONNECTED (pas encore utilisé)
+- Arrivée à quai : le début du laytime utilise BERTH_ALL_FAST, avec repli sur OPS_START s'il est absent. Simplification actuelle : la fin reste OPS_END à la place de HOSES_DISCONNECTED (pas encore utilisé) ; OPS_END peut venir après la déconnexion des tuyaux, ce qui avantage l'armateur par rapport à la clause 11
+- Documents de cargaison : traités pendant les opérations, pas d'attente de documents après la fin des opérations
 - Attente de quai hors du contrôle de l'affréteur (clause 6) : déclarée par l'utilisateur comme Interruption de NOR + délai de grâce à BERTH_ALL_FAST ; le programme ne juge pas si elle est excusable, sans déclaration le temps compte
 - Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
 - Time bar : time_bar_days dans CharterParty, 90 jours par défaut (VALEUR FICTIVE). Réclamation dans les temps si date <= OPS_END + time_bar_days (is_claim_in_time). Ne vient pas de l'ASBATANKVOY de base ; sources : HFW "Demurrage time bar clauses", cas Amalie Essberger 2019, cours de M. Becard (cours 1, diapo 59)
@@ -34,8 +35,8 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 
 ## À faire sur le moteur de laytime
 1. ~~Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.~~ Fait.
-2. Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.
+2. ~~Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.~~ Abandonné : bien saisir les heures de NOR, d'arrivée à quai et de OPS_END.
 3. ~~Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".~~ Fait.
 4. ~~Ajouter un champ time bar.~~ Fait.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.
-6. Utiliser BERTH_ALL_FAST et HOSES_DISCONNECTED dans le calcul à la place de OPS_START et OPS_END (nouveaux cas calculés à la main, où l'arrivée à quai et le début de l'opération diffèrent).
+6. Début : BERTH_ALL_FAST utilisé (fait). Fin : plus tard, détailler la fin (HOSES_DISCONNECTED, étapes après pompage : vidange, soufflage, jaugeage, échantillons, calcul des quantités), ce qui avantagerait l'affréteur. Pour l'instant, OPS_END reste la fin, par simplification.

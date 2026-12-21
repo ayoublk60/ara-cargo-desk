@@ -73,7 +73,11 @@ def compute_laytime(
       mécanisme dédié. L'utilisateur la déclare par une Interruption (de
       NOR + délai de grâce à BERTH_ALL_FAST). Le programme ne juge pas si l'attente
       est excusable : si rien n'est déclaré, le temps compte ;
-    - fin du laytime = fin de l'opération (OPS_END) ;
+    - fin du laytime = fin des opérations (OPS_END), par simplification : la
+      clause 11 prévoit la déconnexion des tuyaux ; OPS_END peut venir après,
+      ce qui avantage l'armateur ;
+    - documents de cargaison traités pendant les opérations : pas d'attente
+      de documents après OPS_END ;
     - running hours (définition BIMCO 2013) : les heures sont comptées en
       continu, samedis, dimanches et jours fériés compris ; aucun calendrier
       de jours fériés n'est modélisé ;
