@@ -55,7 +55,12 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Simplification** : le code utilise `OPS_START` et `OPS_END` à la place de l'arrivée à
   quai et de la déconnexion des tuyaux. Les types `BERTH_ALL_FAST` et `HOSES_DISCONNECTED`
   existent dans le modèle mais ne sont pas encore utilisés par le calcul.
-- Les périodes exclues et le demi-taux ne sont **pas encore codés**.
+- **Périodes exclues** : on les passe à `compute_laytime` sous forme de liste d'`Interruption`
+  (début, fin, motif). Toute interruption passée est exclue du laytime. Seule la partie
+  située entre le début du laytime et `OPS_END` est retirée.
+- **Hypothèse** : les interruptions ne se chevauchent pas entre elles (sinon une même heure
+  serait retirée deux fois).
+- Le demi-taux de demurrage n'est **pas encore codé**.
 
 ### Pas encore fixés
 
@@ -70,3 +75,6 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Montants en flottants** : les heures et les montants en USD sont des nombres à virgule
   (`float`), sans arrondi comptable. Un montant peut donc afficher des décimales
   inattendues (ex. `6250.000000001`).
+- **Interruptions pendant le demurrage** : elles sont aussi retirées (jusqu'à `OPS_END`).
+  Ce n'est **pas** la règle « une fois en demurrage, toujours en demurrage », qui reste
+  à fixer.

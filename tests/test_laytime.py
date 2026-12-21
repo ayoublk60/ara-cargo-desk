@@ -17,7 +17,7 @@ from datetime import datetime
 import pytest
 
 from laytime import compute_laytime
-from models import PORT_TZ, CharterParty, Event, EventType
+from models import PORT_TZ, CharterParty, Event, EventType, Interruption
 
 
 def paris(year, month, day, hour):
@@ -67,3 +67,36 @@ def test_cas_b_avec_demurrage():
     assert demurrage_hours == pytest.approx(6)
     # 25 000 / 24 * 6
     assert demurrage_usd == pytest.approx(6_250)
+
+
+def test_cas_c_panne_navire_exclue():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        # Arrivée à quai, représentée par OPS_START (simplification actuelle)
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 20)),  # mardi 20:00
+    ]
+    # Panne du navire : exclue du laytime (clause 7)
+    interruptions = [
+        Interruption(
+            start=paris(2026, 1, 6, 2),  # mardi 02:00
+            end=paris(2026, 1, 6, 5),  # mardi 05:00
+            reason="panne du navire",
+        ),
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events, interruptions=interruptions
+    )
+
+    # Départ = min(lundi 14:00, lundi 15:00) = lundi 14:00 -> mardi 20:00 = 30 h
+    # 30 h - 3 h de panne = 27 h
+    assert used_hours == pytest.approx(27)
+    # 27 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(3)
+    # 25 000 / 24 * 3
+    assert demurrage_usd == pytest.approx(3_125)

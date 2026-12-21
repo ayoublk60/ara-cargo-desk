@@ -61,3 +61,16 @@ class Event:
 
     type: EventType
     timestamp: datetime
+
+
+@dataclass
+class Interruption:
+    """Une période d'arrêt (dates en heure de Paris).
+
+    Ex. : panne du navire, vidange du ballast (clause 7 de l'ASBATANKVOY,
+    hypothèses d'école, voir README).
+    """
+
+    start: datetime
+    end: datetime
+    reason: str  # motif, en texte libre (ex. "panne du navire")
