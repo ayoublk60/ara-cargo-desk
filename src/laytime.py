@@ -75,14 +75,19 @@ def compute_laytime(
       court jusqu'à OPS_END ;
     - les interruptions ne se chevauchent pas entre elles (sinon une même
       heure serait retirée deux fois) ;
-    - une ReducedRatePeriod multiplie le taux par son facteur, seulement
-      pour la partie située dans le demurrage (une tempête pendant le
-      laytime ne change rien au montant) ;
+    - taux réduit : une ReducedRatePeriod compte, qu'elle tombe pendant le
+      laytime ou pendant le demurrage (entre le début du laytime et
+      OPS_END). On suppose qu'elle retarde l'opération d'autant d'heures
+      que sa durée. Règle tirée de sentences d'arbitrage citées par Skuld
+      (indice, pas règle établie) :
+        heures réduites  = min(heures de demurrage ; total des heures réduites)
+        heures facturées = heures de demurrage - heures réduites x (1 - facteur)
     - les heures de demurrage renvoyées sont le temps réel : le facteur ne
       change que le montant ;
-    - les interruptions ne comptent que pendant le laytime et les périodes
-      réduites que pendant le demurrage : les deux ne peuvent donc pas se
-      chevaucher dans le calcul ;
+    - si une période réduite chevauche une interruption pendant le laytime,
+      les heures communes ne sont pas comptées comme réduites : elles ont
+      déjà arrêté l'horloge du laytime (pas de double avantage) ;
+    - toutes les périodes réduites ont le même facteur (sinon ValueError) ;
     - les périodes réduites ne se chevauchent pas entre elles.
 
     Limites connues :
@@ -118,15 +123,32 @@ def compute_laytime(
     # Pas de demurrage négatif : si on finit avant, c'est 0
     demurrage_hours = max(0, used_hours - charter_party.laytime_allowed_hours)
 
-    # Pour chaque période réduite, on ne garde que la partie dans le demurrage
-    # (du début du demurrage jusqu'à OPS_END)
-    discount_hours = 0
-    for period in reduced_rate_periods:
-        reduced_hours = overlap_hours(period, demurrage_start, ops_end)
-        # Ex. facteur 0.5 : chaque heure réduite "économise" une demi-heure
-        discount_hours += reduced_hours * (1 - period.factor)
+    # Un seul facteur possible : un set ne garde que les valeurs distinctes
+    factors = {period.factor for period in reduced_rate_periods}
+    if len(factors) > 1:
+        raise ValueError(f"Facteurs de taux réduit différents : {sorted(factors)}")
 
-    billed_hours = demurrage_hours - discount_hours
+    # Total des heures réduites entre le début du laytime et OPS_END
+    total_reduced_hours = 0
+    for period in reduced_rate_periods:
+        period_hours = overlap_hours(period, laytime_start, ops_end)
+        # On retire les heures déjà exclues par une interruption pendant le
+        # laytime : elles ont déjà repoussé le demurrage
+        common_start = max(period.start, laytime_start)
+        common_end = min(period.end, laytime_window_end)
+        for interruption in interruptions:
+            period_hours -= overlap_hours(interruption, common_start, common_end)
+        total_reduced_hours += period_hours
+
+    # On ne peut pas réduire plus d'heures qu'il n'y a de demurrage
+    reduced_hours = min(demurrage_hours, total_reduced_hours)
+
+    if reduced_rate_periods:
+        factor = reduced_rate_periods[0].factor
+    else:
+        factor = 1  # pas de période réduite : taux plein
+    # Ex. facteur 0.5 : chaque heure réduite "économise" une demi-heure
+    billed_hours = demurrage_hours - reduced_hours * (1 - factor)
     demurrage_usd = charter_party.demurrage_rate_usd_per_day / 24 * billed_hours
 
     return used_hours, demurrage_hours, demurrage_usd

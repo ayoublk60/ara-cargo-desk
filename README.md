@@ -46,9 +46,10 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   l'armateur ou le port.
 - **Périodes qui comptent dans le laytime** : déplacement entre postes (clause 9),
   interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7).
-- **Demi-taux de demurrage** (clause 8) : facteur 0,5 sur le taux, seulement pour le temps
-  passé en demurrage, en cas de tempête, incendie, explosion, grève ou panne chez
-  l'affréteur ou le fournisseur.
+- **Demi-taux de demurrage** (clause 8) : facteur 0,5 sur le taux de demurrage (le laytime
+  n'est pas concerné), en cas de tempête, incendie, explosion, grève ou panne chez
+  l'affréteur ou le fournisseur. Voir « Taux réduit » ci-dessous pour la façon dont le
+  code l'applique.
 
 ### Ce que le code applique aujourd'hui
 
@@ -67,13 +68,20 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Hypothèse** : les interruptions ne se chevauchent pas entre elles (sinon une même heure
   serait retirée deux fois).
 - **Taux réduit** : on passe à `compute_laytime` une liste de `ReducedRatePeriod`
-  (début, fin, facteur, motif). Le facteur (ex. 0,5) s'applique seulement à la partie
-  de la période située dans le demurrage. Une tempête pendant le laytime ne change rien
-  au montant. Les heures de demurrage renvoyées restent le temps réel ; seul le montant
-  est réduit.
-- **Interruption et taux réduit** : les interruptions ne comptent que pendant le laytime,
-  les périodes à taux réduit que pendant le demurrage. Les deux ne peuvent donc pas se
-  chevaucher dans le calcul.
+  (début, fin, facteur, motif). Une période compte, qu'elle tombe pendant le laytime ou
+  pendant le demurrage (entre le début du laytime et `OPS_END`) :
+  - heures réduites = min(heures de demurrage ; total des heures des périodes réduites)
+  - heures facturées = heures de demurrage − heures réduites × (1 − facteur)
+
+  Les heures de demurrage renvoyées restent le temps réel ; seul le montant est réduit.
+- **Hypothèse** : une période à taux réduit retarde l'opération d'autant d'heures que sa
+  durée. Cette règle suit des sentences d'arbitrage citées par Skuld (indice, pas règle
+  établie).
+- **Hypothèse** : si une période réduite chevauche une interruption pendant le laytime, les
+  heures communes ne sont pas comptées comme réduites. Elles ont déjà arrêté l'horloge du
+  laytime ; les compter deux fois avantagerait deux fois l'affréteur.
+- **Hypothèse** : toutes les périodes réduites ont le même facteur. Sinon, le code lève une
+  erreur (`ValueError`).
 - **Hypothèse** : les périodes réduites ne se chevauchent pas entre elles.
 
 ### Pas encore fixés
