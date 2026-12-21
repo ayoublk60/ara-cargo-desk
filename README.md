@@ -10,9 +10,16 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 
 ## Structure
 
-- `src/` : code
+- `src/models.py` : modèle de données (navire, cargaison, charte-partie, événements)
+- `src/laytime.py` : moteur de laytime
 - `tests/` : tests pytest
 - `data/` : cas fictifs
+
+Lancer les tests depuis la racine du projet :
+
+```
+python -m pytest
+```
 
 ## Hypothèses métier
 
@@ -46,7 +53,8 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 ### Ce que le code applique aujourd'hui
 
 - **Simplification** : le code utilise `OPS_START` et `OPS_END` à la place de l'arrivée à
-  quai et de la déconnexion des tuyaux.
+  quai et de la déconnexion des tuyaux. Les types `BERTH_ALL_FAST` et `HOSES_DISCONNECTED`
+  existent dans le modèle mais ne sont pas encore utilisés par le calcul.
 - Les périodes exclues et le demi-taux ne sont **pas encore codés**.
 
 ### Pas encore fixés
