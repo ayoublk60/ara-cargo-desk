@@ -3,7 +3,8 @@
 > **Statut : projet en cours.** Le moteur de laytime gère le début et la fin du laytime
 > (avec l'arrivée à quai et un délai de grâce réglable par charte), les périodes exclues,
 > le taux de demurrage réduit, la règle « once on demurrage », le time bar et des contrôles
-> de cohérence des données. Toutes les règles sont des hypothèses d'école.
+> de cohérence des données. Un module coût et marge (v1) calcule la marge d'une cargaison
+> vendue CIF. Toutes les règles sont des hypothèses d'école.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
@@ -22,17 +23,19 @@ Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de
 - Quantité : 37 000 t, valeur fictive, ordre de grandeur d'une cargaison de MR.
 - Laytime alloué (24 h, 36 h selon les cas) : valeur fictive d'illustration, sans source de marché.
 - Délai de grâce après la NOR : 6 h par défaut (hypothèse d'école, clause 6) ; 12 h dans le cas L, valeur fictive.
+- Cas N (coût et marge) : prix FOB 700 USD/t, prix CIF 735 USD/t, flat rate 20 USD/t, WS 120, assurance 0,2 % : valeurs fictives. Aucun flat rate Worldscale réel n'est cité (ils sont publiés sous licence).
 
 ## Taux de demurrage et taux horaire
 
 Le taux de demurrage est exprimé par jour (partie I de l'ASBATANKVOY) et facturé à l'heure au prorata (clause 8). Le taux horaire est donc le taux journalier divisé par 24. Les arrondis ne se font qu'à la fin du calcul : on multiplie par les heures avant de diviser.
 
-Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points Worldscale (en pourcentage d'un tarif de référence, converti en USD par tonne) et dépend de la route et de la quantité. Le demurrage s'exprime en USD par jour et dépend du temps perdu. Les deux sont fixés dans la même charte, mais indépendamment. Le module de laytime utilise le demurrage ; le fret sera utilisé par le module coût et marge.
+Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points Worldscale (en pourcentage d'un tarif de référence, converti en USD par tonne) et dépend de la route et de la quantité. Le demurrage s'exprime en USD par jour et dépend du temps perdu. Les deux sont fixés dans la même charte, mais indépendamment. Le module de laytime utilise le demurrage ; le fret est utilisé par le module coût et marge.
 
 ## Structure
 
 - `src/models.py` : modèle de données (navire, cargaison, charte-partie, événements)
 - `src/laytime.py` : moteur de laytime
+- `src/margin.py` : coût et marge d'une cargaison vendue CIF
 - `tests/` : tests pytest
 - `data/` : cas fictifs
 
@@ -202,3 +205,44 @@ Le despatch est une somme payable par l'armateur à l'affréteur si le chargemen
 Pour cette raison, il n'est pas modélisé : quand le laytime n'est pas dépassé, le résultat est 0 h de demurrage et 0 USD, même s'il reste du temps de laytime inutilisé. Ce choix est une simplification liée à la portée du projet, pas une affirmation que le despatch n'existe jamais sur un tanker.
 
 Extension possible : ajouter un facteur de despatch (par exemple 0,5) et une base de calcul "working time saved" ou "all time saved", dont le choix change le résultat.
+
+## Coût et marge (v1)
+
+Le module `src/margin.py` calcule la marge d'une cargaison de diesel achetée FOB et vendue
+CIF. Les entrées sont regroupées dans `CargoDeal` ; `compute_margin` renvoie le détail de
+chaque poste (`MarginBreakdown`), pas seulement la marge. Toutes les valeurs sont fictives.
+
+Formules :
+
+- revenu = prix CIF × tonnes
+- achat = prix FOB × tonnes
+- fret = flat rate × WS / 100 × tonnes (WS 120 = 120 % du flat rate)
+- assurance = taux d'assurance × 110 % × valeur de la facture de vente (le revenu)
+- marge = revenu − achat − fret − assurance − demurrage
+- marge par tonne = marge / tonnes
+
+Exemple (cas N, fictif) : 37 000 t, FOB 700 USD/t, CIF 735 USD/t, flat rate 20 USD/t,
+WS 120, assurance 0,2 %, demurrage 6 250 USD. Fret 24 USD/t, soit 888 000 USD ; revenu
+27 195 000 ; achat 25 900 000 ; assurance 59 829 ; marge 340 921 USD, soit environ
+9,21 USD/t.
+
+Hypothèses :
+
+- **Demurrage** : il vient du moteur de laytime (montant renvoyé par `compute_laytime`).
+  Hypothèse de projet : le vendeur le supporte et ne le refacture pas à l'acheteur.
+- **Assurance** : couverture à 110 % de la valeur de la facture de vente (source : cours).
+- **Arrondis** : aucun arrondi en cours de calcul, on garde les flottants ; seul
+  l'affichage arrondira.
+- **Contrôles de cohérence** (`ValueError`, message en français) : quantité négative ou
+  nulle, prix FOB, prix CIF ou flat rate négatif, WS négatif ou nul, taux d'assurance
+  négatif, demurrage négatif. Les prix, le flat rate, le taux d'assurance et le demurrage
+  à 0 sont acceptés.
+
+Limites :
+
+- pas de coût de financement ;
+- pas d'ajustement de qualité ;
+- pas de pertes de produit en transport ;
+- pas de frais d'inspection ;
+- pas de quantité minimale ni d'overage du WS (fret calculé sur la quantité réelle, au
+  même WS pour toutes les tonnes).
