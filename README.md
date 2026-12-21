@@ -1,12 +1,17 @@
 # ARA Cargo Desk
 
-> **Statut : projet en cours.** Le moteur de laytime ne gère que le cas de base
-> (début, fin, demurrage), sans exceptions.
+> **Statut : projet en cours.** Le moteur de laytime gère le début et la fin du laytime
+> (avec l'arrivée à quai), les périodes exclues, le taux de demurrage réduit, la règle
+> « once on demurrage » et le time bar. Toutes les règles sont des hypothèses d'école.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
 
 Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
+
+## Portée du projet
+
+Ce projet modélise les règles de laytime et de demurrage d'un affrètement au voyage de tanker (cargaisons de diesel en zone ARA), d'après le formulaire ASBATANKVOY. Il ne couvre pas les affrètements de vrac sec (par exemple GENCON), qui suivent d'autres règles.
 
 ## Structure
 
@@ -136,6 +141,10 @@ Une panne du navire est un retard dont l'armateur est responsable. Le laytime es
 
 Exemple : laytime autorisé 24 h, opération de 26 h au total, dont 3 h de panne du navire. Sans la panne, le calcul donnerait 2 h de demurrage. Avec la panne, le temps utilisé est de 23 h, donc 0 h de demurrage et 0 USD.
 
-## Limite connue : pas de despatch
+## Despatch : non modélisé
 
-Dans l'exemple ci-dessus, 23 h utilisées pour 24 h autorisées laissent 1 h de temps gagné. Certaines chartes récompensent ce temps gagné par une prime appelée despatch, versée à l'affréteur. Ce mécanisme n'est pas modélisé dans ce projet : quand le laytime n'est pas dépassé, le résultat est simplement 0 h de demurrage et 0 USD. Je n'ai pas trouvé de clause de despatch dans le texte du formulaire ASBATANKVOY consulté pour ce projet.
+Le despatch est une somme payable par l'armateur à l'affréteur si le chargement ou le déchargement est terminé avant la fin du laytime (définition BIMCO, Laytime Definitions for Charter Parties 2013). Il n'est dû que si la charte le prévoit, le plus souvent à la moitié du taux de demurrage (Schofield, Laytime and Demurrage). Il est courant en vrac sec mais rare dans les chartes de tankers (Trans-Lex, principe X.1), et le formulaire ASBATANKVOY consulté n'en contient pas.
+
+Pour cette raison, il n'est pas modélisé : quand le laytime n'est pas dépassé, le résultat est 0 h de demurrage et 0 USD, même s'il reste du temps de laytime inutilisé. Ce choix est une simplification liée à la portée du projet, pas une affirmation que le despatch n'existe jamais sur un tanker.
+
+Extension possible : ajouter un facteur de despatch (par exemple 0,5) et une base de calcul "working time saved" ou "all time saved", dont le choix change le résultat.
