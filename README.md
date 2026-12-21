@@ -60,7 +60,14 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   située entre le début du laytime et `OPS_END` est retirée.
 - **Hypothèse** : les interruptions ne se chevauchent pas entre elles (sinon une même heure
   serait retirée deux fois).
-- Le demi-taux de demurrage n'est **pas encore codé**.
+- **Taux réduit** : on passe à `compute_laytime` une liste de `ReducedRatePeriod`
+  (début, fin, facteur, motif). Le facteur (ex. 0,5) s'applique seulement à la partie
+  de la période située dans le demurrage. Une tempête pendant le laytime ne change rien
+  au montant. Les heures de demurrage renvoyées restent le temps réel ; seul le montant
+  est réduit.
+- **Hypothèse** : si une période réduite chevauche une interruption exclue, l'exclusion
+  l'emporte (l'heure exclue n'est pas facturée du tout).
+- **Hypothèse** : les périodes réduites ne se chevauchent pas entre elles.
 
 ### Pas encore fixés
 

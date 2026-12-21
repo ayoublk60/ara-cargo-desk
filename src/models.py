@@ -74,3 +74,17 @@ class Interruption:
     start: datetime
     end: datetime
     reason: str  # motif, en texte libre (ex. "panne du navire")
+
+
+@dataclass
+class ReducedRatePeriod:
+    """Une période où le taux de demurrage est réduit (dates en heure de Paris).
+
+    Ex. : tempête, incendie, grève, avec un facteur 0.5 (clause 8 de
+    l'ASBATANKVOY, hypothèses d'école, voir README).
+    """
+
+    start: datetime
+    end: datetime
+    factor: float  # multiplicateur du taux (ex. 0.5 = demi-taux)
+    reason: str  # motif, en texte libre (ex. "tempête")

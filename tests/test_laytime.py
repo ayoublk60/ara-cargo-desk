@@ -17,7 +17,14 @@ from datetime import datetime
 import pytest
 
 from laytime import compute_laytime
-from models import PORT_TZ, CharterParty, Event, EventType, Interruption
+from models import (
+    PORT_TZ,
+    CharterParty,
+    Event,
+    EventType,
+    Interruption,
+    ReducedRatePeriod,
+)
 
 
 def paris(year, month, day, hour):
@@ -100,3 +107,37 @@ def test_cas_c_panne_navire_exclue():
     assert demurrage_hours == pytest.approx(3)
     # 25 000 / 24 * 3
     assert demurrage_usd == pytest.approx(3_125)
+
+
+def test_cas_d_tempete_demi_taux_pendant_demurrage():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        # Arrivée à quai, représentée par OPS_START (simplification actuelle)
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 02:00
+    ]
+    # Tempête : demi-taux, seulement pour le temps passé en demurrage (clause 8)
+    reduced_rate_periods = [
+        ReducedRatePeriod(
+            start=paris(2026, 1, 6, 20),  # mardi 20:00
+            end=paris(2026, 1, 6, 22),  # mardi 22:00
+            factor=0.5,
+            reason="tempête",
+        ),
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events, reduced_rate_periods=reduced_rate_periods
+    )
+
+    # Départ = min(lundi 14:00, lundi 15:00) = lundi 14:00 -> mercredi 02:00
+    assert used_hours == pytest.approx(36)
+    # 36 h - 24 h autorisées ; demurrage à partir de mardi 14:00
+    # (temps réel, la tempête ne réduit pas les heures)
+    assert demurrage_hours == pytest.approx(12)
+    # 10 h à taux plein + 2 h de tempête à demi-taux = 11 458,33 USD
+    assert demurrage_usd == pytest.approx((10 + 2 * 0.5) * 25_000 / 24)
