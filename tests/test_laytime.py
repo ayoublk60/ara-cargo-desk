@@ -210,3 +210,87 @@ def test_cas_f_tempete_pendant_laytime_demi_taux():
     # heures réduites = min(12 h de demurrage ; 2 h de tempête) = 2 h
     # (12 - 2 x 0,5) x 25 000 / 24 = 11 458,33 USD
     assert demurrage_usd == pytest.approx((12 - 2 * 0.5) * 25_000 / 24)
+
+
+def events_cas_g_h():
+    """Chronologie commune aux cas G et H."""
+    return [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.BERTH_ALL_FAST, paris(2026, 1, 5, 20)),  # lundi 20:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 21)),  # lundi 21:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 22)),  # mardi 22:00
+    ]
+
+
+def test_cas_g_attente_de_quai_declaree():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    # Attente de quai déclarée par l'utilisateur : de NOR + 6 h
+    # jusqu'à BERTH_ALL_FAST (clause 6)
+    interruptions = [
+        Interruption(
+            start=paris(2026, 1, 5, 14),  # lundi 14:00
+            end=paris(2026, 1, 5, 20),  # lundi 20:00
+            reason="attente de quai hors du contrôle de l'affréteur",
+        ),
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events_cas_g_h(), interruptions=interruptions
+    )
+
+    # Départ = min(lundi 14:00, lundi 20:00) = lundi 14:00 -> mardi 22:00 = 32 h
+    # 32 h - 6 h d'attente de quai = 26 h
+    assert used_hours == pytest.approx(26)
+    # 26 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(2)
+    # 25 000 / 24 * 2
+    assert demurrage_usd == pytest.approx(25_000 / 24 * 2)
+
+
+def test_cas_h_attente_de_quai_non_declaree():
+    # Même chronologie que G, mais aucune interruption déclarée :
+    # l'attente de quai compte comme laytime utilisé
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events_cas_g_h()
+    )
+
+    # Départ = min(lundi 14:00, lundi 20:00) = lundi 14:00 -> mardi 22:00 = 32 h
+    assert used_hours == pytest.approx(32)
+    # 32 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(8)
+    # 25 000 / 24 * 8
+    assert demurrage_usd == pytest.approx(25_000 / 24 * 8)
+
+
+def test_cas_i_arrivee_a_quai_avant_nor_plus_6h():
+    # Distingue BERTH_ALL_FAST et OPS_START : l'arrivée à quai tombe avant
+    # NOR + 6 h et avant OPS_START.
+    # ATTENTION : valeurs calculées par l'assistant, à vérifier à la main.
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.BERTH_ALL_FAST, paris(2026, 1, 5, 10)),  # lundi 10:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 13)),  # lundi 13:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 14)),  # mardi 14:00
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events
+    )
+
+    # Départ = min(NOR + 6 h = lundi 14:00, BERTH_ALL_FAST = lundi 10:00)
+    # = lundi 10:00 -> mardi 14:00 = 28 h
+    assert used_hours == pytest.approx(28)
+    # 28 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(4)
+    # 25 000 / 24 * 4 = 4 166,67 USD
+    assert demurrage_usd == pytest.approx(25_000 / 24 * 4)

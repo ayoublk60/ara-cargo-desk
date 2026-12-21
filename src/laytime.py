@@ -19,6 +19,14 @@ def find_timestamp(events, event_type):
     raise ValueError(f"Événement manquant : {event_type.name}")
 
 
+def find_optional_timestamp(events, event_type):
+    """Comme find_timestamp, mais renvoie None si l'événement manque."""
+    for event in events:
+        if event.type == event_type:
+            return event.timestamp
+    return None
+
+
 def overlap_hours(interruption, period_start, period_end):
     """Heures de l'interruption situées entre period_start et period_end."""
     # On coupe l'interruption aux bornes de la période
@@ -61,7 +69,12 @@ def compute_laytime(
     """Calcule (heures utilisées, heures de demurrage, montant USD).
 
     HYPOTHÈSES MÉTIER :
-    - début du laytime = au plus tôt entre NOR + 6 h et le début de l'opération ;
+    - début du laytime = au plus tôt entre NOR + 6 h et l'arrivée à quai
+      (BERTH_ALL_FAST, ou OPS_START à défaut : simplification) ;
+    - attente de quai hors du contrôle de l'affréteur (clause 6) : pas de
+      mécanisme dédié. L'utilisateur la déclare par une Interruption (de
+      NOR + 6 h à BERTH_ALL_FAST). Le programme ne juge pas si l'attente
+      est excusable : si rien n'est déclaré, le temps compte ;
     - fin du laytime = fin de l'opération (OPS_END) ;
     - SHINC : tout le temps compte, week-ends compris ;
     - montant = prorata horaire du taux journalier ;
@@ -96,10 +109,15 @@ def compute_laytime(
       d'une heure du temps réellement écoulé. Règle à fixer.
     """
     nor = find_timestamp(events, EventType.NOR_TENDERED)
-    ops_start = find_timestamp(events, EventType.OPS_START)
     ops_end = find_timestamp(events, EventType.OPS_END)
 
-    laytime_start = min(nor + timedelta(hours=NOR_GRACE_HOURS), ops_start)
+    # Arrivée à quai : BERTH_ALL_FAST s'il existe, sinon OPS_START
+    # (simplification utilisée par les anciens cas, qui n'ont pas BERTH_ALL_FAST)
+    berth = find_optional_timestamp(events, EventType.BERTH_ALL_FAST)
+    if berth is None:
+        berth = find_timestamp(events, EventType.OPS_START)
+
+    laytime_start = min(nor + timedelta(hours=NOR_GRACE_HOURS), berth)
 
     # Moment où le laytime autorisé est épuisé (l'horloge s'arrête pendant
     # les interruptions qui tombent dans le laytime)

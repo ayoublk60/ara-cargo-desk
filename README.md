@@ -53,9 +53,13 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 
 ### Ce que le code applique aujourd'hui
 
-- **Simplification** : le code utilise `OPS_START` et `OPS_END` à la place de l'arrivée à
-  quai et de la déconnexion des tuyaux. Les types `BERTH_ALL_FAST` et `HOSES_DISCONNECTED`
-  existent dans le modèle mais ne sont pas encore utilisés par le calcul.
+- **Arrivée à quai** : le début du laytime utilise `BERTH_ALL_FAST`. S'il est absent de la
+  chronologie, le code se replie sur `OPS_START` (simplification des premiers cas).
+- **Simplification** : la fin du laytime reste `OPS_END`, à la place de la déconnexion des
+  tuyaux. Le type `HOSES_DISCONNECTED` existe dans le modèle mais n'est pas encore utilisé.
+- **Attente de quai hors du contrôle de l'affréteur** (clause 6) : pas de mécanisme
+  dédié. L'utilisateur la déclare par une `Interruption` allant de NOR + 6 h jusqu'à
+  `BERTH_ALL_FAST`, avec le motif « attente de quai hors du contrôle de l'affréteur ».
 - **Périodes exclues** : on les passe à `compute_laytime` sous forme de liste d'`Interruption`
   (début, fin, motif). Toute interruption passée est exclue du laytime. Seule la partie
   située pendant le laytime (avant le début du demurrage) est retirée.
@@ -96,6 +100,9 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Montants en flottants** : les heures et les montants en USD sont des nombres à virgule
   (`float`), sans arrondi comptable. Un montant peut donc afficher des décimales
   inattendues (ex. `6250.000000001`).
+- **Attente de quai non jugée** : le programme ne juge pas si l'attente de quai est hors du
+  contrôle de l'affréteur. C'est l'utilisateur qui le déclare. S'il ne déclare rien, le
+  temps d'attente compte comme laytime utilisé.
 
 ## Pourquoi une panne du navire est exclue du laytime
 
