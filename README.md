@@ -53,8 +53,11 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Laytime autorisé** : une durée fixe en heures, définie dans la charte-partie.
   Pas de calcul à partir d'une cadence (tonnes par jour).
 - **Taux de demurrage** : un montant en USD par jour, défini dans la charte-partie.
-- **Week-ends** : SHINC, les week-ends et fériés comptent.
-- **Montant du demurrage** : prorata horaire du taux journalier (taux / 24 × heures).
+- **Week-ends et jours fériés** : les heures sont comptées en continu ("running hours") :
+  samedis, dimanches et jours fériés comptent comme les autres jours. Aucun calendrier de
+  jours fériés n'est modélisé. Hypothèse d'école, cohérente avec la définition BIMCO 2013
+  des "running hours" ; les chartes réelles amendées peuvent préciser d'autres conditions.
+- **Montant du demurrage** : prorata horaire du taux journalier (taux × heures / 24).
 
 ### Décompte du laytime (inspiré de l'ASBATANKVOY)
 

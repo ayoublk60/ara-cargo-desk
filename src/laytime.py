@@ -76,7 +76,9 @@ def compute_laytime(
       NOR + 6 h à BERTH_ALL_FAST). Le programme ne juge pas si l'attente
       est excusable : si rien n'est déclaré, le temps compte ;
     - fin du laytime = fin de l'opération (OPS_END) ;
-    - SHINC : tout le temps compte, week-ends compris ;
+    - running hours (définition BIMCO 2013) : les heures sont comptées en
+      continu, samedis, dimanches et jours fériés compris ; aucun calendrier
+      de jours fériés n'est modélisé ;
     - montant = prorata horaire du taux journalier ;
     - toute Interruption passée ici est une période EXCLUE du laytime ;
       seule la partie située PENDANT LE LAYTIME (avant le début du

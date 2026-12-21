@@ -1,15 +1,21 @@
 """Tests du moteur de laytime.
 
-Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main.
+Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main
+(sauf mention contraire dans le test).
 
 Règles testées (hypothèses métier, voir README) :
-- le laytime démarre au plus tôt entre NOR + 6 h et le début de l'opération ;
+- le laytime démarre au plus tôt entre NOR + 6 h et l'arrivée à quai
+  (BERTH_ALL_FAST, ou OPS_START à défaut) ;
 - il se termine à la fin de l'opération (OPS_END) ;
-- SHINC : les week-ends comptent ;
+- running hours : les heures sont comptées en continu, week-ends et jours
+  fériés compris ;
 - demurrage = heures au-delà du laytime autorisé, payé au prorata horaire
-  du taux journalier.
+  du taux journalier ;
+- périodes exclues (Interruption), taux réduit (ReducedRatePeriod),
+  "once on demurrage" et time bar : voir chaque test.
 
-Dates : le lundi 5 janvier 2026 sert de "lundi" (pas de changement d'heure).
+Dates : le lundi 5 janvier 2026 sert de "lundi". Les cas de laytime n'ont
+pas de changement d'heure ; le time bar (janvier -> avril) en traverse un.
 """
 
 from datetime import datetime
