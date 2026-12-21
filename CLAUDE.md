@@ -26,6 +26,7 @@ Ce n'est pas une charte réelle.
 - Jours de semaine / week-ends / fériés : heures comptées en continu ("running hours", définition BIMCO 2013), tout compte ; aucun calendrier de jours fériés modélisé
 - Arrivée à quai : le début du laytime utilise BERTH_ALL_FAST, avec repli sur OPS_START s'il est absent. Simplification actuelle : la fin reste OPS_END à la place de HOSES_DISCONNECTED (pas encore utilisé) ; OPS_END peut venir après la déconnexion des tuyaux, ce qui avantage l'armateur par rapport à la clause 11
 - Documents de cargaison : traités pendant les opérations, pas d'attente de documents après la fin des opérations
+- Contrôles de cohérence (ValueError, message en français) : OPS_END strictement après OPS_START (passé si OPS_START absent) ; fin strictement après début pour Interruption et ReducedRatePeriod ; pas de chevauchement entre interruptions ni entre périodes réduites (bout à bout accepté) ; facteur dans [0 ; 1] ; laytime alloué, délai de grâce, time bar >= 0 ; taux de demurrage > 0. Période hors fenêtre acceptée, sans effet. Chronologies incohérentes avec BERTH_ALL_FAST non contrôlées
 - Attente de quai hors du contrôle de l'affréteur (clause 6) : déclarée par l'utilisateur comme Interruption de NOR + délai de grâce à BERTH_ALL_FAST ; le programme ne juge pas si elle est excusable, sans déclaration le temps compte
 - Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
 - Time bar : time_bar_days dans CharterParty, 90 jours par défaut (VALEUR FICTIVE). Réclamation dans les temps si date <= OPS_END + time_bar_days (is_claim_in_time). Ne vient pas de l'ASBATANKVOY de base ; sources : HFW "Demurrage time bar clauses", cas Amalie Essberger 2019, cours de M. Becard (cours 1, diapo 59)
@@ -35,7 +36,7 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 
 ## À faire sur le moteur de laytime
 1. ~~Déplacer le délai de grâce (6 h) dans CharterParty, comme paramètre de chaque charte, au lieu de la constante NOR_GRACE_HOURS.~~ Fait.
-2. ~~Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.~~ Abandonné : bien saisir les heures de NOR, d'arrivée à quai et de OPS_END.
+2. ~~Ajouter une vérification de cohérence : si OPS_END est avant le début du laytime, lever une erreur claire.~~ Couvert par la règle 1 (OPS_END strictement après OPS_START) ; non contrôlé avec BERTH_ALL_FAST.
 3. ~~Gérer les périodes exclues (clause 7), le demi-taux de demurrage (clause 8) et la règle "once on demurrage".~~ Fait.
 4. ~~Ajouter un champ time bar.~~ Fait.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.

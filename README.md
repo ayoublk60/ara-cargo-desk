@@ -2,7 +2,8 @@
 
 > **Statut : projet en cours.** Le moteur de laytime gère le début et la fin du laytime
 > (avec l'arrivée à quai et un délai de grâce réglable par charte), les périodes exclues,
-> le taux de demurrage réduit, la règle « once on demurrage » et le time bar. Toutes les règles sont des hypothèses d'école.
+> le taux de demurrage réduit, la règle « once on demurrage », le time bar et des contrôles
+> de cohérence des données. Toutes les règles sont des hypothèses d'école.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
@@ -98,8 +99,8 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   demurrage court jusqu'à `OPS_END`. Seules les périodes à taux réduit peuvent encore
   modifier le montant. Sources : Schofield, *Laytime and Demurrage* ; BIMCO ;
   Steamship Mutual.
-- **Hypothèse** : les interruptions ne se chevauchent pas entre elles (sinon une même heure
-  serait retirée deux fois).
+- **Interruptions qui se chevauchent** : refusées (`ValueError`), sinon une même heure
+  serait retirée deux fois. Deux interruptions bout à bout sont acceptées.
 - **Taux réduit** : on passe à `compute_laytime` une liste de `ReducedRatePeriod`
   (début, fin, facteur, motif). Une période compte, qu'elle tombe pendant le laytime ou
   pendant le demurrage (entre le début du laytime et `OPS_END`) :
@@ -115,7 +116,20 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   laytime ; les compter deux fois avantagerait deux fois l'affréteur.
 - **Hypothèse** : toutes les périodes réduites ont le même facteur. Sinon, le code lève une
   erreur (`ValueError`).
-- **Hypothèse** : les périodes réduites ne se chevauchent pas entre elles.
+- **Périodes réduites qui se chevauchent** : refusées (`ValueError`). Deux périodes bout à
+  bout sont acceptées.
+- **Contrôles de cohérence** : le moteur refuse les données absurdes avec une `ValueError`
+  et un message en français :
+  - `OPS_END` pas strictement après `OPS_START` (contrôle passé si `OPS_START` est absent) ;
+  - une `Interruption` ou une `ReducedRatePeriod` dont la fin n'est pas strictement après
+    le début ;
+  - deux interruptions, ou deux périodes réduites, qui se chevauchent ;
+  - un facteur de taux réduit hors de [0 ; 1] (0 et 1 acceptés) ;
+  - un laytime alloué, un délai de grâce ou un time bar négatif (0 accepté) ;
+  - un taux de demurrage négatif ou nul.
+
+  Une période qui tombe hors du laytime et du demurrage est acceptée : elle n'a aucun
+  effet.
 
 ## Limites connues
 
@@ -128,6 +142,9 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   des tuyaux : ce temps compte alors dans le laytime, ce qui avantage l'armateur par
   rapport à la clause 11. Les étapes après pompage (vidange et soufflage des lignes,
   jaugeage, échantillons, calcul des quantités) ne sont pas détaillées.
+- **Fin et chronologie** : le moteur termine le laytime à OPS_END ; l'événement
+  HOSES_DISCONNECTED (clause 11 de l'ASBATANKVOY) existe mais n'est pas utilisé dans le
+  calcul. Les chronologies incohérentes impliquant BERTH_ALL_FAST ne sont pas contrôlées.
 - **Demi-taux de demurrage** : il suppose qu'un événement concerné retarde l'opération
   pendant toute sa durée ; c'est une hypothèse de projet, indiquée par des décisions
   d'arbitrage rapportées, pas une règle générale.
