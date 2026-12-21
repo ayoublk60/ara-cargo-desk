@@ -514,3 +514,137 @@ def test_facteurs_0_et_1_acceptes():
     # Bornes comprises : pas d'erreur
     ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), 0, "tempête")
     ReducedRatePeriod(paris(2026, 1, 5, 10), paris(2026, 1, 5, 12), 1, "tempête")
+
+
+# --- Contrôles de cohérence : chronologie et chevauchements (règles 1, 3, 5)
+# Les tests "acceptés" reprennent des cas déjà calculés à la main (A, C, D, H).
+
+
+def charte_24h():
+    return CharterParty(laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000)
+
+
+def test_ops_end_avant_ops_start_refuse():
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 5, 12)),  # lundi 12:00
+    ]
+    with pytest.raises(ValueError, match="OPS_END .* doit être après OPS_START"):
+        compute_laytime(charte_24h(), events)
+
+
+def test_ops_end_egal_ops_start_refuse():
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 5, 15)),  # lundi 15:00
+    ]
+    with pytest.raises(ValueError, match="OPS_END .* doit être après OPS_START"):
+        compute_laytime(charte_24h(), events)
+
+
+def test_ops_start_absent_avec_berth_all_fast_accepte():
+    # Chronologie du cas H sans OPS_START : la règle 1 ne s'applique pas,
+    # et le calcul (qui part de BERTH_ALL_FAST) donne les valeurs du cas H.
+    events = [
+        e for e in events_cas_g_h() if e.type != EventType.OPS_START
+    ]
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(charte_24h(), events)
+    assert used_hours == pytest.approx(32)
+    assert demurrage_hours == pytest.approx(8)
+    assert demurrage_usd == pytest.approx(25_000 / 24 * 8)
+
+
+def events_cas_c():
+    return [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 20)),  # mardi 20:00
+    ]
+
+
+def test_interruptions_qui_se_chevauchent_refusees():
+    interruptions = [
+        Interruption(paris(2026, 1, 6, 2), paris(2026, 1, 6, 5), "panne du navire"),
+        Interruption(paris(2026, 1, 6, 4), paris(2026, 1, 6, 6), "vidange du ballast"),
+    ]
+    with pytest.raises(ValueError, match="Interruptions qui se chevauchent"):
+        compute_laytime(charte_24h(), events_cas_c(), interruptions=interruptions)
+
+
+def test_interruptions_bout_a_bout_acceptees():
+    # Panne du cas C (mardi 02:00-05:00) coupée en deux à 04:00 :
+    # pas de chevauchement, mêmes valeurs que le cas C.
+    interruptions = [
+        Interruption(paris(2026, 1, 6, 2), paris(2026, 1, 6, 4), "panne du navire"),
+        Interruption(paris(2026, 1, 6, 4), paris(2026, 1, 6, 5), "panne du navire"),
+    ]
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charte_24h(), events_cas_c(), interruptions=interruptions
+    )
+    assert used_hours == pytest.approx(27)
+    assert demurrage_hours == pytest.approx(3)
+    assert demurrage_usd == pytest.approx(3_125)
+
+
+def events_cas_d():
+    return [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 2)),  # mercredi 02:00
+    ]
+
+
+def test_periodes_reduites_qui_se_chevauchent_refusees():
+    periods = [
+        ReducedRatePeriod(paris(2026, 1, 6, 20), paris(2026, 1, 6, 22), 0.5, "tempête"),
+        ReducedRatePeriod(paris(2026, 1, 6, 21), paris(2026, 1, 6, 23), 0.5, "grève"),
+    ]
+    with pytest.raises(ValueError, match="Périodes à taux réduit qui se chevauchent"):
+        compute_laytime(charte_24h(), events_cas_d(), reduced_rate_periods=periods)
+
+
+def test_periodes_reduites_bout_a_bout_acceptees():
+    # Tempête du cas D (mardi 20:00-22:00) coupée en deux à 21:00 :
+    # pas de chevauchement, mêmes valeurs que le cas D.
+    periods = [
+        ReducedRatePeriod(paris(2026, 1, 6, 20), paris(2026, 1, 6, 21), 0.5, "tempête"),
+        ReducedRatePeriod(paris(2026, 1, 6, 21), paris(2026, 1, 6, 22), 0.5, "tempête"),
+    ]
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charte_24h(), events_cas_d(), reduced_rate_periods=periods
+    )
+    assert used_hours == pytest.approx(36)
+    assert demurrage_hours == pytest.approx(12)
+    assert demurrage_usd == pytest.approx((10 + 2 * 0.5) * 25_000 / 24)
+
+
+def test_periodes_hors_fenetre_acceptees_sans_effet():
+    # Chronologie du cas A (laytime lundi 14:00 -> mardi 09:00).
+    # Interruption avant le laytime et après OPS_END, tempête après OPS_END :
+    # acceptées, sans effet -> mêmes valeurs que le cas A.
+    charter_party = CharterParty(
+        laytime_allowed_hours=36, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 9)),  # mardi 09:00
+    ]
+    interruptions = [
+        Interruption(paris(2026, 1, 5, 8), paris(2026, 1, 5, 10), "panne du navire"),
+        Interruption(paris(2026, 1, 6, 10), paris(2026, 1, 6, 12), "panne du navire"),
+    ]
+    periods = [
+        ReducedRatePeriod(paris(2026, 1, 6, 10), paris(2026, 1, 6, 12), 0.5, "tempête"),
+    ]
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party,
+        events,
+        interruptions=interruptions,
+        reduced_rate_periods=periods,
+    )
+    assert used_hours == pytest.approx(19)
+    assert demurrage_hours == pytest.approx(0)
+    assert demurrage_usd == pytest.approx(0)

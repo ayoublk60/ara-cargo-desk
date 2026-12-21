@@ -8,6 +8,23 @@ from datetime import timedelta
 from models import CharterParty, Event, EventType, Interruption, ReducedRatePeriod
 
 
+def check_no_overlap(kind, periods):
+    """Lève une ValueError si deux périodes se chevauchent.
+
+    Deux périodes bout à bout (la fin de l'une = le début de l'autre) ne se
+    chevauchent pas.
+    """
+    ordered = sorted(periods, key=lambda period: period.start)
+    for previous, following in zip(ordered, ordered[1:]):
+        if following.start < previous.end:
+            raise ValueError(
+                f'{kind} qui se chevauchent : "{previous.reason}" '
+                f"({previous.start:%d/%m/%Y %H:%M} - {previous.end:%d/%m/%Y %H:%M}) "
+                f'et "{following.reason}" '
+                f"({following.start:%d/%m/%Y %H:%M} - {following.end:%d/%m/%Y %H:%M})"
+            )
+
+
 def find_timestamp(events, event_type):
     """Renvoie la date du premier événement du type demandé."""
     for event in events:
@@ -90,8 +107,8 @@ def compute_laytime(
       Demurrage", BIMCO, Steamship Mutual) : une fois le demurrage
       commencé, les interruptions ne retirent plus rien et le demurrage
       court jusqu'à OPS_END ;
-    - les interruptions ne se chevauchent pas entre elles (sinon une même
-      heure serait retirée deux fois) ;
+    - deux interruptions qui se chevauchent sont refusées (ValueError) :
+      une même heure serait retirée deux fois ;
     - taux réduit : une ReducedRatePeriod compte, qu'elle tombe pendant le
       laytime ou pendant le demurrage (entre le début du laytime et
       OPS_END). On suppose qu'elle retarde l'opération d'autant d'heures
@@ -105,7 +122,11 @@ def compute_laytime(
       les heures communes ne sont pas comptées comme réduites : elles ont
       déjà arrêté l'horloge du laytime (pas de double avantage) ;
     - toutes les périodes réduites ont le même facteur (sinon ValueError) ;
-    - les périodes réduites ne se chevauchent pas entre elles.
+    - deux périodes réduites qui se chevauchent sont refusées (ValueError) ;
+    - OPS_END doit être strictement après OPS_START (ValueError sinon) ;
+      contrôle passé si OPS_START est absent.
+    Une période qui tombe hors du laytime et du demurrage est acceptée :
+    elle n'a simplement aucun effet.
 
     Limites connues :
     - Python calcule l'écart entre deux dates du même fuseau en heures
@@ -114,6 +135,16 @@ def compute_laytime(
     """
     nor = find_timestamp(events, EventType.NOR_TENDERED)
     ops_end = find_timestamp(events, EventType.OPS_END)
+
+    # Contrôles de cohérence de la chronologie et des périodes
+    ops_start = find_optional_timestamp(events, EventType.OPS_START)
+    if ops_start is not None and ops_end <= ops_start:
+        raise ValueError(
+            f"OPS_END ({ops_end:%d/%m/%Y %H:%M}) doit être après "
+            f"OPS_START ({ops_start:%d/%m/%Y %H:%M})"
+        )
+    check_no_overlap("Interruptions", interruptions)
+    check_no_overlap("Périodes à taux réduit", reduced_rate_periods)
 
     # Arrivée à quai : BERTH_ALL_FAST s'il existe, sinon OPS_START
     # (simplification utilisée par les anciens cas, qui n'ont pas BERTH_ALL_FAST)
