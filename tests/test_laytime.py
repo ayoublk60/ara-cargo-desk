@@ -1,0 +1,69 @@
+"""Tests du moteur de laytime.
+
+Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main.
+
+Règles testées (hypothèses métier, voir README) :
+- le laytime démarre au plus tôt entre NOR + 6 h et le début de l'opération ;
+- il se termine à la fin de l'opération (OPS_END) ;
+- SHINC : les week-ends comptent ;
+- demurrage = heures au-delà du laytime autorisé, payé au prorata horaire
+  du taux journalier.
+
+Dates : le lundi 5 janvier 2026 sert de "lundi" (pas de changement d'heure).
+"""
+
+from datetime import datetime
+
+import pytest
+
+from laytime import compute_laytime
+from models import PORT_TZ, CharterParty, Event, EventType
+
+
+def paris(year, month, day, hour):
+    """Raccourci : une date à l'heure pile, dans le fuseau de Paris."""
+    return datetime(year, month, day, hour, tzinfo=PORT_TZ)
+
+
+def test_cas_a_sans_demurrage():
+    # Laytime autorisé 36 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=36, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 8)),  # lundi 08:00
+        Event(EventType.OPS_START, paris(2026, 1, 5, 15)),  # lundi 15:00
+        Event(EventType.OPS_END, paris(2026, 1, 6, 9)),  # mardi 09:00
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events
+    )
+
+    # Départ = min(lundi 14:00, lundi 15:00) = lundi 14:00 -> mardi 09:00
+    assert used_hours == pytest.approx(19)
+    assert demurrage_hours == pytest.approx(0)
+    assert demurrage_usd == pytest.approx(0)
+
+
+def test_cas_b_avec_demurrage():
+    # Laytime autorisé 24 h, taux 25 000 USD/jour
+    charter_party = CharterParty(
+        laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
+    )
+    events = [
+        Event(EventType.NOR_TENDERED, paris(2026, 1, 5, 22)),  # lundi 22:00
+        Event(EventType.OPS_START, paris(2026, 1, 6, 5)),  # mardi 05:00
+        Event(EventType.OPS_END, paris(2026, 1, 7, 10)),  # mercredi 10:00
+    ]
+
+    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+        charter_party, events
+    )
+
+    # Départ = min(mardi 04:00, mardi 05:00) = mardi 04:00 -> mercredi 10:00
+    assert used_hours == pytest.approx(30)
+    # 30 h - 24 h autorisées
+    assert demurrage_hours == pytest.approx(6)
+    # 25 000 / 24 * 6
+    assert demurrage_usd == pytest.approx(6_250)
