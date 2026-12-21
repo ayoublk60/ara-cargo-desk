@@ -427,3 +427,50 @@ def test_time_bar_reclamation_une_heure_apres_hors_delai():
     assert not is_claim_in_time(
         charter_party_time_bar_90_jours(), events_time_bar(), claim_date
     )
+
+
+# --- Contrôles de cohérence : valeurs de la charte (règles 7 et 8) ----------
+# Pas de calcul : on vérifie seulement que l'erreur est levée.
+
+
+def test_charte_laytime_alloue_negatif_refuse():
+    with pytest.raises(ValueError, match="Laytime alloué négatif"):
+        CharterParty(laytime_allowed_hours=-1, demurrage_rate_usd_per_day=25_000)
+
+
+def test_charte_taux_de_demurrage_nul_refuse():
+    with pytest.raises(ValueError, match="Taux de demurrage négatif ou nul"):
+        CharterParty(laytime_allowed_hours=24, demurrage_rate_usd_per_day=0)
+
+
+def test_charte_taux_de_demurrage_negatif_refuse():
+    with pytest.raises(ValueError, match="Taux de demurrage négatif ou nul"):
+        CharterParty(laytime_allowed_hours=24, demurrage_rate_usd_per_day=-1)
+
+
+def test_charte_delai_de_grace_negatif_refuse():
+    with pytest.raises(ValueError, match="Délai de grâce négatif"):
+        CharterParty(
+            laytime_allowed_hours=24,
+            demurrage_rate_usd_per_day=25_000,
+            nor_grace_hours=-1,
+        )
+
+
+def test_charte_time_bar_negatif_refuse():
+    with pytest.raises(ValueError, match="Time bar négatif"):
+        CharterParty(
+            laytime_allowed_hours=24,
+            demurrage_rate_usd_per_day=25_000,
+            time_bar_days=-1,
+        )
+
+
+def test_charte_valeurs_a_zero_acceptees():
+    # Laytime alloué, délai de grâce et time bar à 0 : acceptés (pas d'erreur)
+    CharterParty(
+        laytime_allowed_hours=0,
+        demurrage_rate_usd_per_day=25_000,
+        nor_grace_hours=0,
+        time_bar_days=0,
+    )

@@ -48,8 +48,27 @@ class CharterParty:
     time_bar_days: int = 90
     # HYPOTHÈSE D'ÉCOLE : délai de grâce après la NOR, en heures (clause 6 de
     # l'ASBATANKVOY : 6 h par défaut). Chaque charte peut fixer le sien.
-    # Valeur supposée positive : aucun contrôle n'est fait.
+    # Valeur négative refusée (voir __post_init__).
     nor_grace_hours: float = 6
+
+    def __post_init__(self):
+        """Contrôles de cohérence, faits automatiquement à la création.
+
+        Les valeurs à 0 sont acceptées, sauf pour le taux de demurrage.
+        """
+        if self.laytime_allowed_hours < 0:
+            raise ValueError(
+                f"Laytime alloué négatif : {self.laytime_allowed_hours} h"
+            )
+        if self.demurrage_rate_usd_per_day <= 0:
+            raise ValueError(
+                "Taux de demurrage négatif ou nul : "
+                f"{self.demurrage_rate_usd_per_day} USD/jour"
+            )
+        if self.nor_grace_hours < 0:
+            raise ValueError(f"Délai de grâce négatif : {self.nor_grace_hours} h")
+        if self.time_bar_days < 0:
+            raise ValueError(f"Time bar négatif : {self.time_bar_days} jours")
 
 
 class EventType(Enum):
