@@ -17,6 +17,14 @@ Ce projet modélise les règles de laytime et de demurrage d'un affrètement au 
 
 Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de diesel en zone ARA (Amsterdam-Rotterdam-Anvers). Tous les cas, noms de navires, dates et montants sont fictifs et servent à illustrer les calculs.
 
+## Scénario fictif
+
+Je joue le rôle d'un opérateur de trading. La société achète du diesel FOB Rotterdam et le revend CIF Mohammedia (Maroc), pays qui importe son diesel faute de raffinerie en activité depuis 2015. Elle affrète un tanker MR et paie le fret, l'assurance et l'éventuel demurrage. Hypothèse fictive du contrat d'achat : l'acheteur FOB (la société) prend en charge le demurrage au chargement et ne le réclame pas au fournisseur. Prix et fret sont fictifs, et la route illustre le scénario sans prétendre être un flux observé. Le moteur calcule le laytime d'une seule escale (dans les exemples : le chargement à Rotterdam).
+
+Hypothèse fictive du scénario : une interruption temporaire des livraisons d'un fournisseur habituel du Maroc crée une opportunité pour du diesel chargé à Rotterdam.
+
+Acteurs : le fournisseur à Rotterdam (vend FOB), l'armateur fictif (fournit le tanker, reçoit le fret et le demurrage), l'assureur de la cargaison et le client au Maroc (achète CIF).
+
 ## Valeurs fictives
 
 - Taux de demurrage : 25 000 USD par jour, valeur fictive. Valeur d'illustration, du même ordre de grandeur que les taux observés sur le marché des MR (de l'ordre de plusieurs dizaines de milliers de USD par jour). Dans une vraie charte, ce taux est négocié et fixé dans la partie I.
