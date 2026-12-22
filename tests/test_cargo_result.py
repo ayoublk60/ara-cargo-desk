@@ -84,3 +84,9 @@ def test_demurrage_saisi_dans_la_cargaison_refuse():
         compute_cargo_result(
             charte_cas_o(), events_cas_o(), deal_cas_o(demurrage_usd=6_250)
         )
+
+
+def test_cas_o_debut_du_laytime():
+    result = compute_cargo_result(charte_cas_o(), events_cas_o(), deal_cas_o())
+    # min(NOR + 6 h = lundi 14:00, OPS_START = lundi 15:00) = lundi 14:00
+    assert result.laytime_start == paris(2026, 1, 5, 14)

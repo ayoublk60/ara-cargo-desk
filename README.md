@@ -37,6 +37,7 @@ Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points W
 - `src/laytime.py` : moteur de laytime
 - `src/margin.py` : coût et marge d'une cargaison vendue CIF
 - `src/cargo_result.py` : lien entre les deux, le demurrage calculé alimente la marge
+- `app.py` : interface Streamlit (saisie et affichage, aucun calcul)
 - `tests/` : tests pytest
 - `data/` : cas fictifs
 
@@ -45,6 +46,20 @@ Lancer les tests depuis la racine du projet :
 ```
 python -m pytest
 ```
+
+## Interface Streamlit
+
+Lancer l'interface depuis la racine du projet :
+
+```
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
+
+La page est pré-remplie avec le cas O (valeurs fictives). Elle saisit la chronologie (heure
+de Paris), la charte et la cargaison, puis affiche le laytime, le demurrage et le détail de
+la marge. Tous les calculs sont faits par `src/`. Dans cette première version, les
+interruptions et les périodes à taux réduit ne peuvent pas être saisies.
 
 ## Hypothèses métier
 

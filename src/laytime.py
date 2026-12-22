@@ -41,6 +41,19 @@ def find_optional_timestamp(events, event_type):
     return None
 
 
+def find_laytime_start(charter_party, events):
+    """Début du laytime : au plus tôt entre NOR + délai de grâce et l'arrivée à quai."""
+    nor = find_timestamp(events, EventType.NOR_TENDERED)
+
+    # Arrivée à quai : BERTH_ALL_FAST s'il existe, sinon OPS_START
+    # (simplification utilisée par les anciens cas, qui n'ont pas BERTH_ALL_FAST)
+    berth = find_optional_timestamp(events, EventType.BERTH_ALL_FAST)
+    if berth is None:
+        berth = find_timestamp(events, EventType.OPS_START)
+
+    return min(nor + timedelta(hours=charter_party.nor_grace_hours), berth)
+
+
 def overlap_hours(interruption, period_start, period_end):
     """Heures de l'interruption situées entre period_start et period_end."""
     # On coupe l'interruption aux bornes de la période
@@ -133,7 +146,6 @@ def compute_laytime(
       d'horloge. Lors d'un changement d'heure, le résultat peut différer
       d'une heure du temps réellement écoulé. Règle à fixer.
     """
-    nor = find_timestamp(events, EventType.NOR_TENDERED)
     ops_end = find_timestamp(events, EventType.OPS_END)
 
     # Contrôles de cohérence de la chronologie et des périodes
@@ -146,13 +158,7 @@ def compute_laytime(
     check_no_overlap("Interruptions", interruptions)
     check_no_overlap("Périodes à taux réduit", reduced_rate_periods)
 
-    # Arrivée à quai : BERTH_ALL_FAST s'il existe, sinon OPS_START
-    # (simplification utilisée par les anciens cas, qui n'ont pas BERTH_ALL_FAST)
-    berth = find_optional_timestamp(events, EventType.BERTH_ALL_FAST)
-    if berth is None:
-        berth = find_timestamp(events, EventType.OPS_START)
-
-    laytime_start = min(nor + timedelta(hours=charter_party.nor_grace_hours), berth)
+    laytime_start = find_laytime_start(charter_party, events)
 
     # Moment où le laytime autorisé est épuisé (l'horloge s'arrête pendant
     # les interruptions qui tombent dans le laytime)

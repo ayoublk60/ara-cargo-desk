@@ -5,8 +5,9 @@ Toutes les valeurs utilisées avec ce module sont FICTIVES.
 """
 
 from dataclasses import dataclass, replace
+from datetime import datetime
 
-from laytime import compute_laytime
+from laytime import compute_laytime, find_laytime_start
 from margin import MarginBreakdown, compute_margin
 
 
@@ -23,6 +24,7 @@ class LaytimeResult:
 class CargoResult:
     """Le résultat complet d'une cargaison : laytime, marge, poids du retard."""
 
+    laytime_start: datetime  # heure de Paris
     laytime: LaytimeResult
     margin: MarginBreakdown  # marge avec le demurrage calculé
     margin_without_demurrage_usd: float
@@ -64,6 +66,7 @@ def compute_cargo_result(
         demurrage_share = None
 
     return CargoResult(
+        laytime_start=find_laytime_start(charter_party, events),
         laytime=LaytimeResult(used_hours, demurrage_hours, demurrage_usd),
         margin=margin,
         margin_without_demurrage_usd=margin_without_demurrage,
