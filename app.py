@@ -114,6 +114,14 @@ def show_result(result):
     right.metric(
         "Montant du demurrage", f"{format_number(result.laytime.demurrage_usd)} USD"
     )
+    left.metric(
+        "Dont heures à taux plein",
+        f"{format_number(result.laytime.full_rate_hours, 2)} h",
+    )
+    right.metric(
+        f"Dont heures à taux réduit ({STORM_FACTOR:.0%} du taux)",
+        f"{format_number(result.laytime.reduced_rate_hours, 2)} h",
+    )
 
     st.header("Marge")
     margin = result.margin

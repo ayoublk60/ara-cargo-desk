@@ -69,7 +69,8 @@ de Paris), la charte et la cargaison, puis affiche le laytime, le demurrage et l
 la marge. Tous les calculs sont faits par `src/`.
 
 On peut aussi ajouter des pannes du navire (exclues du laytime, `Interruption`) et des
-tempêtes (demi-taux de demurrage, `ReducedRatePeriod` de facteur 0,5).
+tempêtes (demi-taux de demurrage, `ReducedRatePeriod` de facteur 0,5). La page affiche
+combien d'heures de demurrage sont à taux plein et combien à taux réduit.
 
 ## Hypothèses métier
 
@@ -137,6 +138,7 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
   - heures facturées = heures de demurrage − heures réduites × (1 − facteur)
 
   Les heures de demurrage renvoyées restent le temps réel ; seul le montant est réduit.
+  `compute_laytime_detail` donne aussi leur répartition entre taux plein et taux réduit.
 - **Hypothèse** : une période à taux réduit retarde l'opération d'autant d'heures que sa
   durée. Cette règle suit des sentences d'arbitrage citées par Skuld (indice, pas règle
   établie).

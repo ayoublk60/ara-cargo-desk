@@ -3,9 +3,21 @@
 Les règles appliquées sont des HYPOTHÈSES MÉTIER, listées dans le README.
 """
 
+from dataclasses import dataclass
 from datetime import timedelta
 
 from models import CharterParty, Event, EventType, Interruption, ReducedRatePeriod
+
+
+@dataclass
+class LaytimeResult:
+    """Le détail du laytime, avec un nom pour chaque valeur."""
+
+    used_hours: float
+    demurrage_hours: float  # = full_rate_hours + reduced_rate_hours
+    full_rate_hours: float  # heures de demurrage à taux plein
+    reduced_rate_hours: float  # heures de demurrage à taux réduit
+    demurrage_usd: float
 
 
 def check_no_overlap(kind, periods):
@@ -87,13 +99,13 @@ def find_demurrage_start(laytime_start, allowed_hours, interruptions):
     return cursor + timedelta(hours=remaining_hours)
 
 
-def compute_laytime(
+def compute_laytime_detail(
     charter_party: CharterParty,
     events: list[Event],
     interruptions: list[Interruption] = (),  # tuple vide : pas de piège de liste partagée
     reduced_rate_periods: list[ReducedRatePeriod] = (),
 ):
-    """Calcule (heures utilisées, heures de demurrage, montant USD).
+    """Calcule le détail du laytime et du demurrage (LaytimeResult).
 
     HYPOTHÈSES MÉTIER :
     - début du laytime = au plus tôt entre NOR + délai de grâce de la charte
@@ -211,7 +223,24 @@ def compute_laytime(
     # On multiplie par les heures avant de diviser par 24 (voir README)
     demurrage_usd = charter_party.demurrage_rate_usd_per_day * billed_hours / 24
 
-    return used_hours, demurrage_hours, demurrage_usd
+    return LaytimeResult(
+        used_hours=used_hours,
+        demurrage_hours=demurrage_hours,
+        full_rate_hours=demurrage_hours - reduced_hours,
+        reduced_rate_hours=reduced_hours,
+        demurrage_usd=demurrage_usd,
+    )
+
+
+def compute_laytime(charter_party, events, interruptions=(), reduced_rate_periods=()):
+    """Version courte : (heures utilisées, heures de demurrage, montant USD).
+
+    Mêmes règles et hypothèses que compute_laytime_detail.
+    """
+    detail = compute_laytime_detail(
+        charter_party, events, interruptions, reduced_rate_periods
+    )
+    return detail.used_hours, detail.demurrage_hours, detail.demurrage_usd
 
 
 def is_claim_in_time(charter_party: CharterParty, events: list[Event], claim_date):

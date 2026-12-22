@@ -7,17 +7,8 @@ Toutes les valeurs utilisées avec ce module sont FICTIVES.
 from dataclasses import dataclass, replace
 from datetime import datetime
 
-from laytime import compute_laytime, find_laytime_start
+from laytime import LaytimeResult, compute_laytime_detail, find_laytime_start
 from margin import MarginBreakdown, compute_margin
-
-
-@dataclass
-class LaytimeResult:
-    """Le résultat de compute_laytime, avec un nom pour chaque valeur."""
-
-    used_hours: float
-    demurrage_hours: float
-    demurrage_usd: float
 
 
 @dataclass
@@ -51,23 +42,23 @@ def compute_cargo_result(
             "Il doit rester à 0, car le moteur de laytime le calcule"
         )
 
-    used_hours, demurrage_hours, demurrage_usd = compute_laytime(
+    laytime = compute_laytime_detail(
         charter_party, events, interruptions, reduced_rate_periods
     )
 
     margin_without_demurrage = compute_margin(deal).margin_usd
     # replace crée une copie de deal avec le demurrage calculé : la cargaison
     # passée par l'utilisateur n'est pas modifiée
-    margin = compute_margin(replace(deal, demurrage_usd=demurrage_usd))
+    margin = compute_margin(replace(deal, demurrage_usd=laytime.demurrage_usd))
 
     if margin_without_demurrage > 0:
-        demurrage_share = demurrage_usd / margin_without_demurrage
+        demurrage_share = laytime.demurrage_usd / margin_without_demurrage
     else:
         demurrage_share = None
 
     return CargoResult(
         laytime_start=find_laytime_start(charter_party, events),
-        laytime=LaytimeResult(used_hours, demurrage_hours, demurrage_usd),
+        laytime=laytime,
         margin=margin,
         margin_without_demurrage_usd=margin_without_demurrage,
         demurrage_share=demurrage_share,
