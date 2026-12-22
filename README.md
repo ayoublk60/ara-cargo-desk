@@ -27,7 +27,7 @@ Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de
 
 ## Taux de demurrage et taux horaire
 
-Le taux de demurrage est exprimé par jour (partie I de l'ASBATANKVOY) et facturé à l'heure au prorata (clause 8). Le taux horaire est donc le taux journalier divisé par 24. Les arrondis ne se font qu'à la fin du calcul : on multiplie par les heures avant de diviser.
+Le taux de demurrage est exprimé par jour (partie I de l'ASBATANKVOY) et facturé à l'heure au prorata (clause 8). Le taux horaire est donc le taux journalier divisé par 24. Le code n'arrondit jamais le résultat ; il multiplie par les heures avant de diviser par 24, pour limiter les écarts dus aux flottants.
 
 Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points Worldscale (en pourcentage d'un tarif de référence, converti en USD par tonne) et dépend de la route et de la quantité. Le demurrage s'exprime en USD par jour et dépend du temps perdu. Les deux sont fixés dans la même charte, mais indépendamment. Le module de laytime utilise le demurrage ; le fret est utilisé par le module coût et marge.
 
@@ -83,7 +83,7 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 ### Ce que le code applique aujourd'hui
 
 - **Délai de grâce** : `CharterParty.nor_grace_hours`, 6 h par défaut. Chaque charte peut
-  fixer le sien. Aucun contrôle n'est fait sur la valeur : elle doit être positive.
+  fixer le sien. Une valeur négative est refusée (`ValueError`) ; 0 est accepté.
 - **Arrivée à quai** : le début du laytime utilise `BERTH_ALL_FAST`. S'il est absent de la
   chronologie, le code se replie sur `OPS_START` (simplification des premiers cas).
 - **Simplification** : la fin du laytime reste `OPS_END`, à la place de la déconnexion des

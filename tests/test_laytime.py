@@ -1,7 +1,6 @@
 """Tests du moteur de laytime.
 
-Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main
-(sauf mention contraire dans le test).
+Cas FICTIFS. Les résultats attendus viennent de calculs faits à la main.
 
 Règles testées (hypothèses métier, voir README) :
 - le laytime démarre au plus tôt entre NOR + délai de grâce (6 h par défaut,
@@ -279,7 +278,6 @@ def test_cas_h_attente_de_quai_non_declaree():
 def test_cas_i_arrivee_a_quai_avant_nor_plus_6h():
     # Distingue BERTH_ALL_FAST et OPS_START : l'arrivée à quai tombe avant
     # NOR + 6 h et avant OPS_START.
-    # ATTENTION : valeurs calculées par l'assistant, à vérifier à la main.
     charter_party = CharterParty(
         laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000
     )

@@ -18,7 +18,7 @@ Ingénieur, niveau Python prépa. Je dois comprendre chaque ligne que j'envoie s
 HYPOTHÈSES D'ÉCOLE inspirées de la charte ASBATANKVOY (formulaire vierge, octobre 1977).
 Ce n'est pas une charte réelle.
 - Début du laytime : le plus tôt entre NOR + délai de grâce et l'arrivée à quai (clause 6)
-- Délai de grâce : paramètre nor_grace_hours de CharterParty (float), 6 h par défaut, hypothèse d'école ; valeur supposée positive, non contrôlée
+- Délai de grâce : paramètre nor_grace_hours de CharterParty (float), 6 h par défaut, hypothèse d'école ; valeur négative refusée (ValueError), 0 accepté
 - Fin du laytime : déconnexion des tuyaux (clause 11)
 - Périodes exclues du laytime (clause 7) : panne ou état du navire, trajet de l'ancrage au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par l'armateur ou le port
 - Périodes qui comptent dans le laytime : déplacement entre postes (clause 9), interdiction de nuit imposée par l'affréteur ou le destinataire (clause 7)
@@ -31,6 +31,15 @@ Ce n'est pas une charte réelle.
 - Une fois en demurrage, toujours en demurrage : oui (droit anglais, exceptions possibles selon la charte ; sources : Schofield "Laytime and Demurrage", BIMCO, Steamship Mutual). Les interruptions ne retirent du temps que pendant le laytime ; pendant le demurrage, seules les ReducedRatePeriod modifient le montant
 - Time bar : time_bar_days dans CharterParty, 90 jours par défaut (VALEUR FICTIVE). Réclamation dans les temps si date <= OPS_END + time_bar_days (is_claim_in_time). Ne vient pas de l'ASBATANKVOY de base ; sources : HFW "Demurrage time bar clauses", cas Amalie Essberger 2019, cours de M. Becard (cours 1, diapo 59)
 
+## Hypothèses du module coût et marge (src/margin.py, v1)
+Cargaison achetée FOB et vendue CIF. Toutes les valeurs sont fictives.
+- Fret = flat rate × WS / 100 × tonnes ; aucun flat rate Worldscale réel (publiés sous licence)
+- Assurance = taux × 110 % × valeur de la facture de vente (source : cours)
+- Demurrage : montant reçu en entrée (compute_laytime) ; le vendeur le supporte et ne le refacture pas (hypothèse de projet)
+- Aucun arrondi en cours de calcul, seul l'affichage arrondira
+- Contrôles (ValueError) : quantité et WS > 0 ; prix FOB, prix CIF, flat rate, taux d'assurance et demurrage >= 0
+- Limites : pas de financement, ni qualité, ni pertes, ni inspection, ni quantité minimale et overage du WS
+
 ## Structure
 src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, pytest.ini pour que les tests trouvent src/.
 
@@ -41,3 +50,6 @@ src/ code, tests/ pytest, data/ cas fictifs, README.md avec statut du projet, py
 4. ~~Ajouter un champ time bar.~~ Fait.
 5. ~~Noter dans le README que les montants sont en flottants (pas d'arrondi comptable) et que le changement d'heure n'est pas géré.~~ Fait.
 6. Début : BERTH_ALL_FAST utilisé (fait). Fin : plus tard, détailler la fin (HOSES_DISCONNECTED, étapes après pompage : vidange, soufflage, jaugeage, échantillons, calcul des quantités), ce qui avantagerait l'affréteur. Pour l'instant, OPS_END reste la fin, par simplification.
+
+## Axes d'amélioration (quand tout le reste sera fini)
+- pandas : tableau comparant plusieurs cargaisons (détail des postes et marge). Prévu dans l'objectif du projet, pas encore utilisé.
