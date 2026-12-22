@@ -1,4 +1,4 @@
-"""Interface Streamlit du projet ARA Cargo Desk (première version).
+"""Interface Streamlit du projet ARA Cargo Desk.
 
 Aucun calcul ici : la page saisit les données, appelle compute_cargo_result
 et affiche le résultat. Toutes les valeurs sont FICTIVES.
@@ -19,7 +19,28 @@ sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from cargo_result import compute_cargo_result
 from margin import CargoDeal
-from models import PORT_TZ, CharterParty, Event, EventType
+from models import (
+    PORT_TZ,
+    CharterParty,
+    Event,
+    EventType,
+    Interruption,
+    ReducedRatePeriod,
+)
+
+BREAKDOWN = "Panne du navire"
+STORM = "Tempête"
+# HYPOTHÈSE D'ÉCOLE (clause 8 de l'ASBATANKVOY) : demi-taux pour une tempête
+STORM_FACTOR = 0.5
+
+# Aide affichée sous le choix du type
+EVENT_HELP = {
+    BREAKDOWN: "Arrête le laytime, mais n'a plus d'effet une fois en demurrage.",
+    STORM: (
+        "N'arrête pas le laytime. Réduit de moitié le prix d'autant d'heures "
+        "de demurrage, même si elle tombe pendant le laytime."
+    ),
+}
 
 
 def format_number(value, decimals=0):
@@ -27,10 +48,58 @@ def format_number(value, decimals=0):
     return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",")
 
 
-def input_date(label, default):
+def input_date(label, default, key=None):
     """Champ date et heure. L'heure saisie est une heure de Paris."""
-    value = st.datetime_input(label, value=default, format="DD/MM/YYYY", step=900)
+    value = st.datetime_input(
+        label, value=default, format="DD/MM/YYYY", step=900, key=key
+    )
     return value.replace(tzinfo=PORT_TZ)
+
+
+def add_event():
+    """Ajoute un événement à la liste, avec un numéro jamais réutilisé."""
+    st.session_state.event_ids.append(st.session_state.next_event_id)
+    st.session_state.next_event_id += 1
+
+
+def remove_event(event_id):
+    """Retire un événement de la liste."""
+    st.session_state.event_ids.remove(event_id)
+
+
+def input_stoppages():
+    """Saisie des pannes et des tempêtes : liste de (type, début, fin)."""
+    # Streamlit relance tout le fichier à chaque clic : session_state garde
+    # la liste des numéros d'événements d'une exécution à l'autre.
+    if "event_ids" not in st.session_state:
+        st.session_state.event_ids = []
+        st.session_state.next_event_id = 1
+
+    stoppages = []
+    for event_id in st.session_state.event_ids:
+        # Le numéro donne à chaque champ une clé unique : retirer un
+        # événement ne mélange pas les valeurs des autres.
+        with st.container(border=True):
+            left, middle, right = st.columns(3)
+            with left:
+                kind = st.selectbox("Type", [BREAKDOWN, STORM], key=f"type_{event_id}")
+                st.caption(EVENT_HELP[kind])
+            with middle:
+                start = input_date(
+                    "Début", datetime(2026, 1, 6, 2), key=f"start_{event_id}"
+                )
+            with right:
+                end = input_date("Fin", datetime(2026, 1, 6, 5), key=f"end_{event_id}")
+                st.button(
+                    "Retirer",
+                    key=f"remove_{event_id}",
+                    on_click=remove_event,
+                    args=(event_id,),
+                )
+        stoppages.append((kind, start, end))
+
+    st.button("Ajouter un événement", on_click=add_event)
+    return stoppages
 
 
 def show_result(result):
@@ -86,10 +155,6 @@ st.write(
     "Laytime, demurrage et marge d'une cargaison de diesel vendue CIF. "
     "Le vendeur supporte le demurrage (hypothèse du projet)."
 )
-st.caption(
-    "Première version : les interruptions et les périodes à taux réduit "
-    "ne sont pas prises en compte sur cette page."
-)
 
 # --- Saisie : valeurs pré-remplies avec le cas O (fictif) --------------------
 st.header("Chronologie (heure de Paris)")
@@ -104,6 +169,9 @@ with right:
         berth = input_date("BERTH_ALL_FAST", datetime(2026, 1, 5, 15))
     else:
         st.caption("Sans BERTH_ALL_FAST, l'arrivée à quai est OPS_START.")
+
+st.header("Pannes et tempêtes (optionnel)")
+stoppages = input_stoppages()
 
 st.header("Charte")
 left, middle, right = st.columns(3)
@@ -146,7 +214,20 @@ if st.button("Calculer", type="primary"):
             worldscale_points=worldscale,
             insurance_rate=insurance_rate,
         )
-        result = compute_cargo_result(charter_party, events, deal)
+        # Une panne devient une Interruption, une tempête une ReducedRatePeriod
+        interruptions = [
+            Interruption(start, end, reason=kind)
+            for kind, start, end in stoppages
+            if kind == BREAKDOWN
+        ]
+        reduced_rate_periods = [
+            ReducedRatePeriod(start, end, factor=STORM_FACTOR, reason=kind)
+            for kind, start, end in stoppages
+            if kind == STORM
+        ]
+        result = compute_cargo_result(
+            charter_party, events, deal, interruptions, reduced_rate_periods
+        )
     except ValueError as error:
         st.error(str(error))
     else:

@@ -66,8 +66,10 @@ python -m streamlit run app.py
 
 La page est pré-remplie avec le cas O (valeurs fictives). Elle saisit la chronologie (heure
 de Paris), la charte et la cargaison, puis affiche le laytime, le demurrage et le détail de
-la marge. Tous les calculs sont faits par `src/`. Dans cette première version, les
-interruptions et les périodes à taux réduit ne peuvent pas être saisies.
+la marge. Tous les calculs sont faits par `src/`.
+
+On peut aussi ajouter des pannes du navire (exclues du laytime, `Interruption`) et des
+tempêtes (demi-taux de demurrage, `ReducedRatePeriod` de facteur 0,5).
 
 ## Hypothèses métier
 
