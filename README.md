@@ -4,7 +4,7 @@
 > (avec l'arrivée à quai et un délai de grâce réglable par charte), les périodes exclues,
 > le taux de demurrage réduit, la règle « once on demurrage », le time bar et des contrôles
 > de cohérence des données. Un module coût et marge (v1) calcule la marge d'une cargaison
-> vendue CIF. Toutes les règles sont des hypothèses d'école.
+> vendue CIF, avec le demurrage calculé par le moteur. Toutes les règles sont des hypothèses d'école.
 
 Simulateur pédagogique de laytime, demurrage et marge par cargaison de diesel en zone ARA
 (Amsterdam-Rotterdam-Anvers).
@@ -36,6 +36,7 @@ Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points W
 - `src/models.py` : modèle de données (navire, cargaison, charte-partie, événements)
 - `src/laytime.py` : moteur de laytime
 - `src/margin.py` : coût et marge d'une cargaison vendue CIF
+- `src/cargo_result.py` : lien entre les deux, le demurrage calculé alimente la marge
 - `tests/` : tests pytest
 - `data/` : cas fictifs
 
@@ -246,3 +247,70 @@ Limites :
 - pas de frais d'inspection ;
 - pas de quantité minimale ni d'overage du WS (fret calculé sur la quantité réelle, au
   même WS pour toutes les tonnes).
+
+## Du laytime à la marge
+
+Le module `src/cargo_result.py` relie les deux précédents : `compute_cargo_result` calcule
+le demurrage avec le moteur de laytime, puis la marge avec ce montant.
+
+Exemple d'utilisation (cas O, valeurs **fictives**), à lancer depuis le dossier `src/` :
+
+```python
+from datetime import datetime
+
+from cargo_result import compute_cargo_result
+from margin import CargoDeal
+from models import PORT_TZ, CharterParty, Event, EventType
+
+charter_party = CharterParty(
+    laytime_allowed_hours=24, demurrage_rate_usd_per_day=25_000, nor_grace_hours=6
+)
+events = [
+    Event(EventType.NOR_TENDERED, datetime(2026, 1, 5, 8, tzinfo=PORT_TZ)),
+    Event(EventType.OPS_START, datetime(2026, 1, 5, 15, tzinfo=PORT_TZ)),
+    Event(EventType.OPS_END, datetime(2026, 1, 8, 14, tzinfo=PORT_TZ)),
+]
+deal = CargoDeal(
+    quantity_mt=37_000,
+    fob_price_usd_per_mt=700,
+    cif_price_usd_per_mt=735,
+    flat_rate_usd_per_mt=20,
+    worldscale_points=120,
+    insurance_rate=0.002,
+)
+
+result = compute_cargo_result(charter_party, events, deal)
+
+print(f"Laytime utilisé : {result.laytime.used_hours:.0f} h")
+print(f"Demurrage : {result.laytime.demurrage_hours:.0f} h")
+print(f"Demurrage : {result.laytime.demurrage_usd:.0f} USD")
+print(f"Marge sans demurrage : {result.margin_without_demurrage_usd:.0f} USD")
+print(f"Marge : {result.margin.margin_usd:.0f} USD")
+print(f"Marge par tonne : {result.margin.margin_usd_per_mt:.5f} USD/t")
+print(f"Part absorbée par le demurrage : {result.demurrage_share:.1%}")
+```
+
+Résultat :
+
+```
+Laytime utilisé : 72 h
+Demurrage : 48 h
+Demurrage : 50000 USD
+Marge sans demurrage : 347171 USD
+Marge : 297171 USD
+Marge par tonne : 8.03165 USD/t
+Part absorbée par le demurrage : 14.4%
+```
+
+Le laytime commence lundi 14:00 (NOR + 6 h) et l'opération finit jeudi 14:00 : 72 h, dont
+48 h au-delà des 24 h allouées.
+
+Hypothèses :
+
+- **Demurrage supporté par le vendeur** : il ne le refacture pas à l'acheteur (hypothèse de
+  projet). Tout le demurrage est donc retiré de sa marge.
+- **Demurrage calculé, pas saisi** : `demurrage_usd` doit rester à 0 (valeur par défaut)
+  dans `CargoDeal`. Sinon, le code lève une `ValueError`.
+- **Part absorbée** = demurrage / marge sans demurrage, sous forme de fraction. Elle dépasse
+  1 (100 %) si le demurrage est plus grand que cette marge. Si la marge sans demurrage est
+  nulle ou négative, la part n'a pas de sens : le code renvoie `None`.

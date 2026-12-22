@@ -36,6 +36,7 @@ Cargaison achetée FOB et vendue CIF. Toutes les valeurs sont fictives.
 - Fret = flat rate × WS / 100 × tonnes ; aucun flat rate Worldscale réel (publiés sous licence)
 - Assurance = taux × 110 % × valeur de la facture de vente (source : cours)
 - Demurrage : montant reçu en entrée (compute_laytime) ; le vendeur le supporte et ne le refacture pas (hypothèse de projet)
+- Lien laytime -> marge (src/cargo_result.py) : demurrage_usd reste à 0 dans CargoDeal (sinon ValueError), le moteur le calcule ; part absorbée = demurrage / marge sans demurrage, None si cette marge est nulle ou négative
 - Aucun arrondi en cours de calcul, seul l'affichage arrondira
 - Contrôles (ValueError) : quantité et WS > 0 ; prix FOB, prix CIF, flat rate, taux d'assurance et demurrage >= 0
 - Limites : pas de financement, ni qualité, ni pertes, ni inspection, ni quantité minimale et overage du WS

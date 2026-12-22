@@ -26,8 +26,9 @@ class CargoDeal:
     worldscale_points: float  # WS en points : 120 = 120 % du flat rate
     insurance_rate: float  # taux d'assurance : 0,2 % = 0.002
     # HYPOTHÈSE DU PROJET : le vendeur supporte le demurrage et ne le
-    # refacture pas à l'acheteur.
-    demurrage_usd: float
+    # refacture pas à l'acheteur. 0 par défaut : compute_cargo_result le
+    # remplace par le montant calculé par le moteur de laytime.
+    demurrage_usd: float = 0
 
     def __post_init__(self):
         """Contrôles de cohérence, faits automatiquement à la création.
