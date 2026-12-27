@@ -1,6 +1,8 @@
 # Hypothèses détaillées
 
-Ce document complète le [README](../README.md) : règles appliquées par le code,
+[English](assumptions.md) | **Français**
+
+Ce document complète le [README](../README.fr.md) : règles appliquées par le code,
 justifications et sources. Toutes les valeurs sont **fictives**.
 
 - [Valeurs fictives](#valeurs-fictives)
@@ -109,7 +111,7 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Périodes réduites qui se chevauchent** : refusées (`ValueError`). Deux périodes bout à
   bout sont acceptées.
 - **Contrôles de cohérence** : le moteur refuse les données absurdes avec une `ValueError`
-  et un message en français :
+  et un message en français et en anglais :
   - `OPS_END` pas strictement après `OPS_START` (contrôle passé si `OPS_START` est absent) ;
   - une `Interruption` ou une `ReducedRatePeriod` dont la fin n'est pas strictement après
     le début ;
@@ -202,7 +204,7 @@ Hypothèses :
 - **Assurance** : couverture à 110 % de la valeur de la facture de vente (source : cours).
 - **Arrondis** : aucun arrondi en cours de calcul, on garde les flottants ; seul
   l'affichage arrondit.
-- **Contrôles de cohérence** (`ValueError`, message en français) : quantité négative ou
+- **Contrôles de cohérence** (`ValueError`, message en français et en anglais) : quantité négative ou
   nulle, prix FOB, prix CIF ou flat rate négatif, WS négatif ou nul, taux d'assurance
   négatif, demurrage négatif. Les prix, le flat rate, le taux d'assurance et le demurrage
   à 0 sont acceptés.

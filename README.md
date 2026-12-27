@@ -1,135 +1,140 @@
 # ARA Cargo Desk
 
-Simulateur pédagogique en Python : à partir de la chronologie d'une escale, il calcule le
-laytime, le demurrage et la marge d'une cargaison de diesel chargée en zone ARA
-(Amsterdam-Rotterdam-Anvers).
+**English** | [Français](README.fr.md)
 
-> **Données fictives, hypothèses d'école.** Aucune donnée réelle ou sous licence. Les règles
-> s'inspirent du formulaire ASBATANKVOY vierge (octobre 1977) ; ce n'est ni une charte réelle
-> ni un avis juridique.
+A teaching simulator in Python: from the timeline of a port call, it calculates the laytime,
+the demurrage and the margin of a diesel cargo loaded in the ARA region
+(Amsterdam-Rotterdam-Antwerp).
 
-**Statut : projet en cours.** Le moteur de laytime, le calcul de marge (v1) et l'interface
-fonctionnent.
+> **Fictitious data, simplified teaching assumptions.** No real or licensed data. The rules
+> are inspired by the blank ASBATANKVOY form (October 1977); this is neither a real charter
+> party nor legal advice.
 
-## Exemple de résultat
+**Status: work in progress.** The laytime engine, the margin calculation (v1) and the
+interface all work.
 
-Cas O (fictif) : 24 h de laytime allouées, demurrage à 25 000 USD par jour. La NOR est
-remise lundi à 8 h, l'opération finit jeudi à 14 h.
+## Example result
 
-- Le laytime commence lundi à 14 h (NOR + 6 h de grâce) : **72 h utilisées**.
-- 72 h − 24 h allouées = **48 h de demurrage**, soit **50 000 USD**.
-- La marge passe de 347 171 à **297 171 USD** : le demurrage en absorbe 14,4 %.
+Case O (fictitious): 24 h of laytime allowed, demurrage at 25,000 USD per day. The NOR is
+tendered on Monday at 08:00 and operations end on Thursday at 14:00.
 
-![Résultat du cas O dans l'interface](docs/interface.png)
+- Laytime starts on Monday at 14:00 (NOR + 6 h grace period): **72 h used**.
+- 72 h − 24 h allowed = **48 h on demurrage**, or **50,000 USD**.
+- The margin falls from 347,171 to **297,171 USD**: demurrage absorbs 14.4% of it.
 
-## Installation et lancement
+![Result of case O in the interface](docs/interface.png)
 
-Depuis la racine du projet :
+## Installation and use
+
+From the project root:
 
 ```
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-La page est pré-remplie avec le cas O. On y saisit la chronologie (heure de Paris), la
-charte, la cargaison, et si besoin des pannes du navire ou des tempêtes.
+The page is available in English and French. It is pre-filled with case O. You enter the
+timeline (Paris time), the charter party, the cargo and, if needed, vessel breakdowns or
+storms.
 
-Lancer les tests (chaque cas chiffré vient d'un calcul fait à la main) :
+Run the tests (each case with figures comes from a calculation done by hand):
 
 ```
 python -m pytest
 ```
 
-Pour utiliser le moteur sans l'interface, voir l'[exemple en Python](docs/hypotheses.md#exemple-en-python).
+To use the engine without the interface, see the [Python example](docs/assumptions.md#python-example).
 
-## Scénario fictif
+The code comments are in French.
 
-Je joue le rôle d'un opérateur de trading. La société achète du diesel FOB Rotterdam et le
-revend CIF Mohammedia (Maroc), pays qui importe son diesel faute de raffinerie en activité
-depuis 2015. Elle affrète un tanker MR (Medium Range) et paie le fret, l'assurance et
-l'éventuel demurrage. Hypothèse fictive : une interruption temporaire des livraisons d'un
-fournisseur habituel du Maroc crée l'opportunité.
+## Fictitious scenario
 
-- **Acteurs** : le fournisseur à Rotterdam (vend FOB), l'armateur (fournit le tanker, reçoit
-  le fret et le demurrage), l'assureur et le client au Maroc (achète CIF).
-- **Contrat d'achat** (hypothèse fictive) : l'acheteur FOB (la société) prend en charge le demurrage au
-  chargement et ne le réclame pas au fournisseur.
-- **Escale** : le moteur calcule le laytime d'une seule escale, ici le chargement à Rotterdam.
+I play the role of a trading operator. The company buys diesel FOB Rotterdam and sells it
+CIF Mohammedia (Morocco), a country that imports its diesel because it has had no operating
+refinery since 2015. The company charters an MR (Medium Range) tanker and pays the freight,
+the insurance and any demurrage. Fictitious assumption: a temporary interruption in
+deliveries from one of Morocco's usual suppliers creates the opportunity.
 
-La route illustre le scénario sans prétendre être un flux observé.
+- **Parties**: the supplier in Rotterdam (sells FOB), the shipowner (provides the tanker,
+  receives the freight and the demurrage), the insurer and the customer in Morocco (buys CIF).
+- **Purchase contract** (fictitious assumption): the FOB buyer (the company) bears the
+  demurrage at loading and does not claim it from the supplier.
+- **Port call**: the engine calculates the laytime of a single port call, here the loading in
+  Rotterdam.
 
-| Donnée (valeur fictive) | Valeur |
+The route illustrates the scenario and does not claim to be an observed trade flow.
+
+| Input (fictitious value) | Value |
 | --- | --- |
-| Quantité | 37 000 t |
-| Prix FOB / prix CIF | 700 / 735 USD/t |
+| Quantity | 37,000 t |
+| FOB price / CIF price | 700 / 735 USD/t |
 | Flat rate / Worldscale | 20 USD/t / WS 120 |
-| Taux d'assurance | 0,2 % |
-| Taux de demurrage | 25 000 USD par jour |
-| Laytime alloué | 24 h (36 h dans certains tests) |
-| Délai de grâce après la NOR | 6 h (12 h dans un test) |
+| Insurance rate | 0.2% |
+| Demurrage rate | 25,000 USD per day |
+| Laytime allowed | 24 h (36 h in some tests) |
+| Grace period after NOR | 6 h (12 h in one test) |
 
-## Règles de laytime
+## Laytime rules
 
-Chaque règle est une hypothèse d'école. Les détails et les sources sont dans
-[docs/hypotheses.md](docs/hypotheses.md).
+Each rule is a simplified teaching assumption. Details and sources are in
+[docs/assumptions.md](docs/assumptions.md).
 
-- **Début** : le plus tôt entre NOR + délai de grâce et l'arrivée à quai (clause 6).
-- **Fin** : la fin des opérations (`OPS_END`), par simplification ; la clause 11 prévoit la
-  déconnexion des tuyaux.
-- **Laytime alloué** : une durée fixe en heures, pas une cadence en tonnes par jour.
-- **Heures comptées en continu** : week-ends et jours fériés comptent. Tout est en heure de
-  Paris.
-- **Périodes exclues** (clause 7) : panne du navire, trajet de l'ancrage au quai, vidange du
-  ballast ou des slops, interdiction de nuit imposée par l'armateur ou le port.
-- **Périodes qui comptent** : déplacement entre postes (clause 9), interdiction de nuit
-  imposée par l'affréteur ou le destinataire (clause 7).
-- **Attente de quai hors du contrôle de l'affréteur** (clause 6) : exclue seulement si
-  l'utilisateur la déclare.
-- **Once on demurrage, always on demurrage** : une fois le demurrage commencé, une
-  interruption ne retire plus de temps.
-- **Demi-taux de demurrage** (clause 8) : tempête, incendie, explosion, grève ou panne chez
-  l'affréteur ou le fournisseur. L'événement est supposé retarder l'opération de toute sa durée.
-  Un seul facteur par calcul ; les heures communes avec une interruption pendant le laytime
-  ne sont pas réduites.
-- **Montant** : heures de demurrage × taux journalier / 24.
-- **Time bar** : une réclamation est dans les temps jusqu'à 90 jours après `OPS_END` (durée
-  fictive).
-- **Documents de cargaison** : traités pendant les opérations, sans attente ensuite.
-- **Données incohérentes** : refusées avec un message en français (`ValueError`).
+- **Start**: the earlier of NOR + grace period and berthing (clause 6).
+- **End**: the end of operations (`OPS_END`), as a simplification; clause 11 refers to the
+  disconnection of the hoses.
+- **Laytime allowed**: a fixed number of hours, not a rate in tonnes per day.
+- **Running hours**: weekends and holidays count. All times are Paris time.
+- **Excluded periods** (clause 7): vessel breakdown, passage from anchorage to berth,
+  discharge of ballast or slops, night work ban imposed by the owner or the port.
+- **Periods that count**: shifting between berths (clause 9), night work ban imposed by the
+  charterer or the consignee (clause 7).
+- **Waiting for a berth beyond the charterer's control** (clause 6): excluded only if the
+  user declares it.
+- **Once on demurrage, always on demurrage**: once demurrage has started, an interruption no
+  longer removes any time.
+- **Half-rate demurrage** (clause 8): storm, fire, explosion, strike or breakdown at the
+  charterer's or the supplier's facilities. The event is assumed to delay the operation by
+  its full duration. Only one factor per calculation; hours shared with an interruption
+  during laytime are not reduced.
+- **Amount**: hours on demurrage × daily rate / 24.
+- **Time bar**: a claim is in time up to 90 days after `OPS_END` (fictitious duration).
+- **Cargo documents**: handled during operations, with no waiting afterwards.
+- **Inconsistent data**: rejected with a message in English or French (`ValueError`).
 
-## Coût et marge
+## Cost and margin
 
-La cargaison est achetée FOB et vendue CIF.
+The cargo is bought FOB and sold CIF.
 
-- revenu = prix CIF × tonnes
-- achat = prix FOB × tonnes
-- fret = flat rate × WS / 100 × tonnes
-- assurance = taux d'assurance × 110 % × revenu
-- **marge = revenu − achat − fret − assurance − demurrage**
+- revenue = CIF price × tonnes
+- purchase = FOB price × tonnes
+- freight = flat rate × WS / 100 × tonnes
+- insurance = insurance rate × 110% × revenue
+- **margin = revenue − purchase − freight − insurance − demurrage**
 
-Hypothèse du projet : le vendeur supporte tout le demurrage et ne le refacture pas à
-l'acheteur.
+Project assumption: the seller bears all the demurrage and does not pass it on to the buyer.
 
-## Limites connues
+## Known limitations
 
-- **Portée** : tankers affrétés au voyage seulement, pas de vrac sec (par exemple GENCON).
-- **Fin du laytime** : `OPS_END` peut venir après la déconnexion des tuyaux, ce qui avantage
-  l'armateur. Les étapes après pompage ne sont pas détaillées.
-- **Chronologies avec `BERTH_ALL_FAST`** : leur cohérence n'est pas contrôlée.
-- **Attente de quai** : le programme ne juge pas si elle est excusable.
-- **Changement d'heure** : non géré, écart possible d'1 h.
-- **Montants** : calculés en flottants, sans arrondi comptable.
-- **Time bar** : justificatifs et conséquences d'un document manquant non modélisés.
-- **Despatch** : non modélisé.
-- **Marge** : pas de financement, d'ajustement de qualité, de pertes en transport, de frais
-  d'inspection, ni de quantité minimale ou d'overage du WS.
+- **Scope**: tankers on voyage charter only, no dry bulk (GENCON, for example).
+- **End of laytime**: `OPS_END` can come after the hoses are disconnected, which favours the
+  owner. The steps after pumping are not modelled in detail.
+- **Timelines with `BERTH_ALL_FAST`**: their consistency is not checked.
+- **Waiting for a berth**: the program does not judge whether it is excusable.
+- **Daylight saving time**: not handled, possible 1 h difference.
+- **Amounts**: calculated with floats, without accounting rounding.
+- **Time bar**: supporting documents and the consequences of a missing one are not modelled.
+- **Despatch**: not modelled.
+- **Margin**: no financing, quality adjustment, losses in transit or inspection costs, and no
+  WS minimum quantity or overage.
 
 ## Structure
 
-- `app.py` : interface Streamlit (saisie et affichage, aucun calcul)
-- `src/models.py` : modèle de données (navire, cargaison, charte-partie, événements)
-- `src/laytime.py` : moteur de laytime
-- `src/margin.py` : coût et marge
-- `src/cargo_result.py` : lien entre les deux, le demurrage calculé alimente la marge
-- `tests/` : tests pytest, avec les cas fictifs calculés à la main
-- `docs/hypotheses.md` : hypothèses détaillées, justifications et sources
+- `app.py`: Streamlit interface (input and display, no calculation)
+- `src/models.py`: data model (vessel, cargo, charter party, events)
+- `src/laytime.py`: laytime engine
+- `src/margin.py`: cost and margin
+- `src/cargo_result.py`: link between the two, the calculated demurrage feeds the margin
+- `src/errors.py`: error with a message in French and in English
+- `src/texts.py`: interface texts in both languages
+- `tests/`: pytest tests, with the fictitious cases calculated by hand
+- `docs/assumptions.md`: detailed assumptions, reasoning and sources
