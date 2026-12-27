@@ -1,7 +1,8 @@
 """Interface Streamlit du projet ARA Cargo Desk.
 
 Aucun calcul ici : la page saisit les données, appelle compute_cargo_result
-et affiche le résultat. Toutes les valeurs sont FICTIVES.
+et affiche le résultat, en anglais ou en français (textes dans src/texts.py).
+Toutes les valeurs sont FICTIVES.
 
 Lancement, depuis la racine du projet :
     python -m streamlit run app.py
@@ -18,6 +19,7 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
 from cargo_result import compute_cargo_result
+from errors import BilingualError
 from margin import CargoDeal
 from models import (
     PORT_TZ,
@@ -27,28 +29,19 @@ from models import (
     Interruption,
     ReducedRatePeriod,
 )
+from texts import TEXTS, format_number, format_percent
 
-BREAKDOWN = "Panne du navire"
-STORM = "Tempête"
+LANGUAGE_NAMES = {"en": "English", "fr": "Français"}
+
+# Codes internes, identiques dans les deux langues. Ce sont aussi des clés
+# de TEXTS, qui donne le nom à afficher.
+BREAKDOWN = "breakdown"
+STORM = "storm"
 # HYPOTHÈSE D'ÉCOLE (clause 8 de l'ASBATANKVOY) : demi-taux pour une tempête
 STORM_FACTOR = 0.5
 
-# Aide affichée sous le choix du type
-EVENT_HELP = {
-    BREAKDOWN: "Arrête le laytime, mais n'a plus d'effet une fois en demurrage.",
-    STORM: (
-        "N'arrête pas le laytime. Réduit de moitié le prix d'autant d'heures "
-        "de demurrage, même si elle tombe pendant le laytime."
-    ),
-}
 
-
-def format_number(value, decimals=0):
-    """Affichage seulement : 1234567.8 -> '1 234 568'."""
-    return f"{value:,.{decimals}f}".replace(",", " ").replace(".", ",")
-
-
-def input_date(label, default, key=None):
+def input_date(label, default, key):
     """Champ date et heure. L'heure saisie est une heure de Paris."""
     value = st.datetime_input(
         label, value=default, format="DD/MM/YYYY", step=900, key=key
@@ -67,7 +60,7 @@ def remove_event(event_id):
     st.session_state.event_ids.remove(event_id)
 
 
-def input_stoppages():
+def input_stoppages(texts):
     """Saisie des pannes et des tempêtes : liste de (type, début, fin)."""
     # Streamlit relance tout le fichier à chaque clic : session_state garde
     # la liste des numéros d'événements d'une exécution à l'autre.
@@ -82,124 +75,158 @@ def input_stoppages():
         with st.container(border=True):
             left, middle, right = st.columns(3)
             with left:
-                kind = st.selectbox("Type", [BREAKDOWN, STORM], key=f"type_{event_id}")
-                st.caption(EVENT_HELP[kind])
+                # format_func : on garde le code, on affiche le nom traduit
+                kind = st.selectbox(
+                    texts["type"],
+                    [BREAKDOWN, STORM],
+                    format_func=lambda code: texts[code],
+                    key=f"type_{event_id}",
+                )
+                st.caption(texts[f"{kind}_help"])
             with middle:
                 start = input_date(
-                    "Début", datetime(2026, 1, 6, 2), key=f"start_{event_id}"
+                    texts["start"], datetime(2026, 1, 6, 2), key=f"start_{event_id}"
                 )
             with right:
-                end = input_date("Fin", datetime(2026, 1, 6, 5), key=f"end_{event_id}")
+                end = input_date(
+                    texts["end"], datetime(2026, 1, 6, 5), key=f"end_{event_id}"
+                )
                 st.button(
-                    "Retirer",
+                    texts["remove"],
                     key=f"remove_{event_id}",
                     on_click=remove_event,
                     args=(event_id,),
                 )
         stoppages.append((kind, start, end))
 
-    st.button("Ajouter un événement", on_click=add_event)
+    st.button(texts["add"], key="add_event", on_click=add_event)
     return stoppages
 
 
-def show_result(result):
+def show_result(result, texts, language):
     """Affiche le résultat de compute_cargo_result."""
-    st.header("Laytime et demurrage")
+    laytime = result.laytime
+    st.header(texts["laytime_header"])
     left, right = st.columns(2)
-    left.metric("Début du laytime", f"{result.laytime_start:%d/%m/%Y %H:%M}")
-    right.metric("Heures utilisées", f"{format_number(result.laytime.used_hours, 2)} h")
-    left.metric(
-        "Heures de demurrage", f"{format_number(result.laytime.demurrage_hours, 2)} h"
-    )
+    left.metric(texts["laytime_start"], f"{result.laytime_start:%d/%m/%Y %H:%M}")
     right.metric(
-        "Montant du demurrage", f"{format_number(result.laytime.demurrage_usd)} USD"
+        texts["used_hours"], f"{format_number(laytime.used_hours, language, 2)} h"
     )
     left.metric(
-        "Dont heures à taux plein",
-        f"{format_number(result.laytime.full_rate_hours, 2)} h",
+        texts["demurrage_hours"],
+        f"{format_number(laytime.demurrage_hours, language, 2)} h",
     )
     right.metric(
-        f"Dont heures à taux réduit ({STORM_FACTOR:.0%} du taux)",
-        f"{format_number(result.laytime.reduced_rate_hours, 2)} h",
+        texts["demurrage_amount"],
+        f"{format_number(laytime.demurrage_usd, language)} USD",
+    )
+    left.metric(
+        texts["full_rate_hours"],
+        f"{format_number(laytime.full_rate_hours, language, 2)} h",
+    )
+    factor = format_percent(STORM_FACTOR, language)
+    right.metric(
+        f"{texts['reduced_rate_hours']} ({factor} {texts['of_rate']})",
+        f"{format_number(laytime.reduced_rate_hours, language, 2)} h",
     )
 
-    st.header("Marge")
+    st.header(texts["margin_header"])
     margin = result.margin
     st.table(
         {
-            "Poste": [
-                "Revenu (vente CIF)",
-                "− Achat FOB",
-                "− Fret",
-                "− Assurance",
-                "− Demurrage",
-                "= Marge",
+            texts["item"]: [
+                texts["revenue"],
+                texts["purchase"],
+                texts["freight"],
+                texts["insurance"],
+                texts["demurrage"],
+                texts["margin"],
             ],
-            "Montant (USD)": [
-                format_number(margin.revenue_usd),
-                format_number(margin.purchase_usd),
-                format_number(margin.freight_usd),
-                format_number(margin.insurance_usd),
-                format_number(margin.demurrage_usd),
-                format_number(margin.margin_usd),
+            texts["amount"]: [
+                format_number(margin.revenue_usd, language),
+                format_number(margin.purchase_usd, language),
+                format_number(margin.freight_usd, language),
+                format_number(margin.insurance_usd, language),
+                format_number(margin.demurrage_usd, language),
+                format_number(margin.margin_usd, language),
             ],
         }
     )
     left, right = st.columns(2)
-    left.metric("Marge par tonne", f"{format_number(margin.margin_usd_per_mt, 2)} USD/t")
+    left.metric(
+        texts["margin_per_tonne"],
+        f"{format_number(margin.margin_usd_per_mt, language, 2)} USD/t",
+    )
     if result.demurrage_share is None:
-        right.metric("Part de la marge absorbée par le demurrage", "Non applicable")
-        st.info("Part non applicable : la marge sans demurrage est nulle ou négative.")
+        right.metric(texts["share"], texts["not_applicable"])
+        st.info(texts["share_info"])
     else:
-        # Le format % affiche la fraction 0.144 sous la forme 14.4%
-        share = f"{result.demurrage_share:.1%}".replace(".", ",").replace("%", " %")
-        right.metric("Part de la marge absorbée par le demurrage", share)
+        right.metric(
+            texts["share"], format_percent(result.demurrage_share, language, 1)
+        )
 
 
 st.set_page_config(page_title="ARA Cargo Desk")
-st.title("ARA Cargo Desk")
-st.warning("Données fictives, hypothèses d'école")
-st.write(
-    "Laytime, demurrage et marge d'une cargaison de diesel vendue CIF. "
-    "Le vendeur supporte le demurrage (hypothèse du projet)."
+# --- Langue : anglais par défaut ---------------------------------------------
+# Chaque champ de la page a une clé (key) : sa valeur est gardée quand on
+# change de langue, même si son nom affiché change.
+language = st.radio(
+    "Language / Langue",
+    ["en", "fr"],
+    format_func=lambda code: LANGUAGE_NAMES[code],
+    horizontal=True,
+    key="language",
 )
+texts = TEXTS[language]
+
+st.title("ARA Cargo Desk")
+st.warning(texts["warning"])
+st.write(texts["intro"])
 
 # --- Saisie : valeurs pré-remplies avec le cas O (fictif) --------------------
-st.header("Chronologie (heure de Paris)")
+st.header(texts["timeline"])
 left, right = st.columns(2)
 with left:
-    nor = input_date("NOR", datetime(2026, 1, 5, 8))
-    ops_start = input_date("OPS_START", datetime(2026, 1, 5, 15))
-    ops_end = input_date("OPS_END", datetime(2026, 1, 8, 14))
+    nor = input_date("NOR", datetime(2026, 1, 5, 8), key="nor")
+    ops_start = input_date("OPS_START", datetime(2026, 1, 5, 15), key="ops_start")
+    ops_end = input_date("OPS_END", datetime(2026, 1, 8, 14), key="ops_end")
 with right:
-    has_berth = st.checkbox("Renseigner BERTH_ALL_FAST (optionnel)")
+    has_berth = st.checkbox(texts["has_berth"], key="has_berth")
     if has_berth:
-        berth = input_date("BERTH_ALL_FAST", datetime(2026, 1, 5, 15))
+        berth = input_date("BERTH_ALL_FAST", datetime(2026, 1, 5, 15), key="berth")
     else:
-        st.caption("Sans BERTH_ALL_FAST, l'arrivée à quai est OPS_START.")
+        st.caption(texts["no_berth"])
 
-st.header("Pannes et tempêtes (optionnel)")
-stoppages = input_stoppages()
+st.header(texts["stoppages"])
+stoppages = input_stoppages(texts)
 
-st.header("Charte")
+st.header(texts["charter"])
 left, middle, right = st.columns(3)
-laytime_allowed = left.number_input("Laytime alloué (h)", value=24.0)
-demurrage_rate = middle.number_input("Taux de demurrage (USD/jour)", value=25_000.0)
-grace_hours = right.number_input("Délai de grâce (h)", value=6.0)
+laytime_allowed = left.number_input(
+    texts["laytime_allowed"], value=24.0, key="laytime_allowed"
+)
+demurrage_rate = middle.number_input(
+    texts["demurrage_rate"], value=25_000.0, key="demurrage_rate"
+)
+grace_hours = right.number_input(texts["grace"], value=6.0, key="grace")
 
-st.header("Cargaison")
+st.header(texts["cargo"])
 left, right = st.columns(2)
-quantity = left.number_input("Quantité (t)", value=37_000.0)
-fob_price = left.number_input("Prix FOB (USD/t)", value=700.0)
-cif_price = left.number_input("Prix CIF (USD/t)", value=735.0)
-flat_rate = right.number_input("Flat rate (USD/t)", value=20.0)
-worldscale = right.number_input("WS (points)", value=120.0)
+quantity = left.number_input(texts["quantity"], value=37_000.0, key="quantity")
+fob_price = left.number_input(texts["fob_price"], value=700.0, key="fob_price")
+cif_price = left.number_input(texts["cif_price"], value=735.0, key="cif_price")
+flat_rate = right.number_input(texts["flat_rate"], value=20.0, key="flat_rate")
+worldscale = right.number_input(texts["worldscale"], value=120.0, key="worldscale")
 insurance_rate = right.number_input(
-    "Taux d'assurance (0,002 = 0,2 %)", value=0.002, step=0.0005, format="%.4f"
+    texts["insurance_rate"],
+    value=0.002,
+    step=0.0005,
+    format="%.4f",
+    key="insurance_rate",
 )
 
 # --- Calcul (fait par src/) et affichage -------------------------------------
-if st.button("Calculer", type="primary"):
+if st.button(texts["calculate"], type="primary", key="calculate"):
     events = [
         Event(EventType.NOR_TENDERED, nor),
         Event(EventType.OPS_START, ops_start),
@@ -224,19 +251,19 @@ if st.button("Calculer", type="primary"):
         )
         # Une panne devient une Interruption, une tempête une ReducedRatePeriod
         interruptions = [
-            Interruption(start, end, reason=kind)
+            Interruption(start, end, reason=texts[kind])
             for kind, start, end in stoppages
             if kind == BREAKDOWN
         ]
         reduced_rate_periods = [
-            ReducedRatePeriod(start, end, factor=STORM_FACTOR, reason=kind)
+            ReducedRatePeriod(start, end, factor=STORM_FACTOR, reason=texts[kind])
             for kind, start, end in stoppages
             if kind == STORM
         ]
         result = compute_cargo_result(
             charter_party, events, deal, interruptions, reduced_rate_periods
         )
-    except ValueError as error:
-        st.error(str(error))
+    except BilingualError as error:
+        st.error(error.en if language == "en" else error.fr)
     else:
-        show_result(result)
+        show_result(result, texts, language)
