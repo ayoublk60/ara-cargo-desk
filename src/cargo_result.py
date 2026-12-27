@@ -7,6 +7,7 @@ Toutes les valeurs utilisées avec ce module sont FICTIVES.
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+from errors import BilingualError
 from laytime import LaytimeResult, compute_laytime_detail, find_laytime_start
 from margin import MarginBreakdown, compute_margin
 
@@ -37,9 +38,11 @@ def compute_cargo_result(
       nulle ou négative, la part n'a pas de sens : on renvoie None.
     """
     if deal.demurrage_usd != 0:
-        raise ValueError(
-            f"Demurrage déjà saisi dans la cargaison : {deal.demurrage_usd} USD. "
-            "Il doit rester à 0, car le moteur de laytime le calcule"
+        raise BilingualError(
+            fr=f"Demurrage déjà saisi dans la cargaison : {deal.demurrage_usd} USD. "
+            "Il doit rester à 0, car le moteur de laytime le calcule",
+            en=f"Demurrage already entered in the cargo: {deal.demurrage_usd} USD. "
+            "It must stay at 0, because the laytime engine calculates it",
         )
 
     laytime = compute_laytime_detail(

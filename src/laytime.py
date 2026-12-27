@@ -6,6 +6,7 @@ Les règles appliquées sont des HYPOTHÈSES MÉTIER, listées dans le README.
 from dataclasses import dataclass
 from datetime import timedelta
 
+from errors import BilingualError
 from models import CharterParty, Event, EventType, Interruption, ReducedRatePeriod
 
 
@@ -20,8 +21,8 @@ class LaytimeResult:
     demurrage_usd: float
 
 
-def check_no_overlap(kind, periods):
-    """Lève une ValueError si deux périodes se chevauchent.
+def check_no_overlap(kind_fr, kind_en, periods):
+    """Lève une erreur (ValueError) si deux périodes se chevauchent.
 
     Deux périodes bout à bout (la fin de l'une = le début de l'autre) ne se
     chevauchent pas.
@@ -29,11 +30,18 @@ def check_no_overlap(kind, periods):
     ordered = sorted(periods, key=lambda period: period.start)
     for previous, following in zip(ordered, ordered[1:]):
         if following.start < previous.end:
-            raise ValueError(
-                f'{kind} qui se chevauchent : "{previous.reason}" '
-                f"({previous.start:%d/%m/%Y %H:%M} - {previous.end:%d/%m/%Y %H:%M}) "
-                f'et "{following.reason}" '
+            # Les dates sont les mêmes dans les deux langues
+            first = (
+                f'"{previous.reason}" '
+                f"({previous.start:%d/%m/%Y %H:%M} - {previous.end:%d/%m/%Y %H:%M})"
+            )
+            second = (
+                f'"{following.reason}" '
                 f"({following.start:%d/%m/%Y %H:%M} - {following.end:%d/%m/%Y %H:%M})"
+            )
+            raise BilingualError(
+                fr=f"{kind_fr} qui se chevauchent : {first} et {second}",
+                en=f"Overlapping {kind_en}: {first} and {second}",
             )
 
 
@@ -42,7 +50,10 @@ def find_timestamp(events, event_type):
     for event in events:
         if event.type == event_type:
             return event.timestamp
-    raise ValueError(f"Événement manquant : {event_type.name}")
+    raise BilingualError(
+        fr=f"Événement manquant : {event_type.name}",
+        en=f"Missing event: {event_type.name}",
+    )
 
 
 def find_optional_timestamp(events, event_type):
@@ -163,12 +174,16 @@ def compute_laytime_detail(
     # Contrôles de cohérence de la chronologie et des périodes
     ops_start = find_optional_timestamp(events, EventType.OPS_START)
     if ops_start is not None and ops_end <= ops_start:
-        raise ValueError(
-            f"OPS_END ({ops_end:%d/%m/%Y %H:%M}) doit être après "
-            f"OPS_START ({ops_start:%d/%m/%Y %H:%M})"
+        raise BilingualError(
+            fr=f"OPS_END ({ops_end:%d/%m/%Y %H:%M}) doit être après "
+            f"OPS_START ({ops_start:%d/%m/%Y %H:%M})",
+            en=f"OPS_END ({ops_end:%d/%m/%Y %H:%M}) must be after "
+            f"OPS_START ({ops_start:%d/%m/%Y %H:%M})",
         )
-    check_no_overlap("Interruptions", interruptions)
-    check_no_overlap("Périodes à taux réduit", reduced_rate_periods)
+    check_no_overlap("Interruptions", "interruptions", interruptions)
+    check_no_overlap(
+        "Périodes à taux réduit", "reduced-rate periods", reduced_rate_periods
+    )
 
     laytime_start = find_laytime_start(charter_party, events)
 
@@ -197,7 +212,10 @@ def compute_laytime_detail(
     # Un seul facteur possible : un set ne garde que les valeurs distinctes
     factors = {period.factor for period in reduced_rate_periods}
     if len(factors) > 1:
-        raise ValueError(f"Facteurs de taux réduit différents : {sorted(factors)}")
+        raise BilingualError(
+            fr=f"Facteurs de taux réduit différents : {sorted(factors)}",
+            en=f"Different reduced-rate factors: {sorted(factors)}",
+        )
 
     # Total des heures réduites entre le début du laytime et OPS_END
     total_reduced_hours = 0

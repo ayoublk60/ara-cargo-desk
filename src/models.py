@@ -8,18 +8,22 @@ from datetime import datetime
 from enum import Enum
 from zoneinfo import ZoneInfo
 
+from errors import BilingualError
+
 # HYPOTHÈSE MÉTIER : toutes les heures sont exprimées dans le fuseau de Paris
 # (Europe/Paris, avec passage heure d'été / heure d'hiver).
 # Choix de simplification : les ports ARA sont dans ce même fuseau.
 PORT_TZ = ZoneInfo("Europe/Paris")
 
 
-def check_period(kind, start, end, reason):
-    """Lève une ValueError si la fin n'est pas strictement après le début."""
+def check_period(kind_fr, kind_en, start, end, reason):
+    """Lève une erreur (ValueError) si la fin n'est pas strictement après le début."""
     if end <= start:
-        raise ValueError(
-            f'{kind} "{reason}" : la fin ({end:%d/%m/%Y %H:%M}) doit être '
-            f"après le début ({start:%d/%m/%Y %H:%M})"
+        raise BilingualError(
+            fr=f'{kind_fr} "{reason}" : la fin ({end:%d/%m/%Y %H:%M}) doit être '
+            f"après le début ({start:%d/%m/%Y %H:%M})",
+            en=f'{kind_en} "{reason}": the end ({end:%d/%m/%Y %H:%M}) must be '
+            f"after the start ({start:%d/%m/%Y %H:%M})",
         )
 
 
@@ -66,18 +70,27 @@ class CharterParty:
         Les valeurs à 0 sont acceptées, sauf pour le taux de demurrage.
         """
         if self.laytime_allowed_hours < 0:
-            raise ValueError(
-                f"Laytime alloué négatif : {self.laytime_allowed_hours} h"
+            raise BilingualError(
+                fr=f"Laytime alloué négatif : {self.laytime_allowed_hours} h",
+                en=f"Negative laytime allowed: {self.laytime_allowed_hours} h",
             )
         if self.demurrage_rate_usd_per_day <= 0:
-            raise ValueError(
-                "Taux de demurrage négatif ou nul : "
-                f"{self.demurrage_rate_usd_per_day} USD/jour"
+            raise BilingualError(
+                fr="Taux de demurrage négatif ou nul : "
+                f"{self.demurrage_rate_usd_per_day} USD/jour",
+                en="Demurrage rate must be above zero: "
+                f"{self.demurrage_rate_usd_per_day} USD/day",
             )
         if self.nor_grace_hours < 0:
-            raise ValueError(f"Délai de grâce négatif : {self.nor_grace_hours} h")
+            raise BilingualError(
+                fr=f"Délai de grâce négatif : {self.nor_grace_hours} h",
+                en=f"Negative grace period: {self.nor_grace_hours} h",
+            )
         if self.time_bar_days < 0:
-            raise ValueError(f"Time bar négatif : {self.time_bar_days} jours")
+            raise BilingualError(
+                fr=f"Time bar négatif : {self.time_bar_days} jours",
+                en=f"Negative time bar: {self.time_bar_days} days",
+            )
 
 
 class EventType(Enum):
@@ -114,7 +127,9 @@ class Interruption:
     reason: str  # motif, en texte libre (ex. "panne du navire")
 
     def __post_init__(self):
-        check_period("Interruption", self.start, self.end, self.reason)
+        check_period(
+            "Interruption", "Interruption", self.start, self.end, self.reason
+        )
 
 
 @dataclass
@@ -131,10 +146,18 @@ class ReducedRatePeriod:
     reason: str  # motif, en texte libre (ex. "tempête")
 
     def __post_init__(self):
-        check_period("Période à taux réduit", self.start, self.end, self.reason)
+        check_period(
+            "Période à taux réduit",
+            "Reduced-rate period",
+            self.start,
+            self.end,
+            self.reason,
+        )
         # Bornes comprises : 0 (demurrage non facturé) et 1 (pas de réduction)
         if not 0 <= self.factor <= 1:
-            raise ValueError(
-                f'Facteur de taux réduit hors de [0 ; 1] pour "{self.reason}" : '
-                f"{self.factor}"
+            raise BilingualError(
+                fr=f'Facteur de taux réduit hors de [0 ; 1] pour "{self.reason}" : '
+                f"{self.factor}",
+                en=f'Reduced-rate factor outside [0, 1] for "{self.reason}": '
+                f"{self.factor}",
             )

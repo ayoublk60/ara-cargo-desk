@@ -10,6 +10,8 @@ compute_laytime (module laytime). Ce module ne dépend pas de laytime.
 
 from dataclasses import dataclass
 
+from errors import BilingualError
+
 # HYPOTHÈSE MÉTIER (source : cours) : l'assurance couvre 110 % de la valeur
 # de la facture de vente CIF.
 INSURANCE_COVER = 1.10
@@ -36,23 +38,40 @@ class CargoDeal:
         Les valeurs à 0 sont acceptées, sauf pour la quantité et le WS.
         """
         if self.quantity_mt <= 0:
-            raise ValueError(f"Quantité négative ou nulle : {self.quantity_mt} t")
+            raise BilingualError(
+                fr=f"Quantité négative ou nulle : {self.quantity_mt} t",
+                en=f"Quantity must be above zero: {self.quantity_mt} t",
+            )
         if self.fob_price_usd_per_mt < 0:
-            raise ValueError(
-                f"Prix d'achat FOB négatif : {self.fob_price_usd_per_mt} USD/t"
+            raise BilingualError(
+                fr=f"Prix d'achat FOB négatif : {self.fob_price_usd_per_mt} USD/t",
+                en=f"Negative FOB purchase price: {self.fob_price_usd_per_mt} USD/t",
             )
         if self.cif_price_usd_per_mt < 0:
-            raise ValueError(
-                f"Prix de vente CIF négatif : {self.cif_price_usd_per_mt} USD/t"
+            raise BilingualError(
+                fr=f"Prix de vente CIF négatif : {self.cif_price_usd_per_mt} USD/t",
+                en=f"Negative CIF sale price: {self.cif_price_usd_per_mt} USD/t",
             )
         if self.flat_rate_usd_per_mt < 0:
-            raise ValueError(f"Flat rate négatif : {self.flat_rate_usd_per_mt} USD/t")
+            raise BilingualError(
+                fr=f"Flat rate négatif : {self.flat_rate_usd_per_mt} USD/t",
+                en=f"Negative flat rate: {self.flat_rate_usd_per_mt} USD/t",
+            )
         if self.worldscale_points <= 0:
-            raise ValueError(f"WS négatif ou nul : {self.worldscale_points}")
+            raise BilingualError(
+                fr=f"WS négatif ou nul : {self.worldscale_points}",
+                en=f"WS must be above zero: {self.worldscale_points}",
+            )
         if self.insurance_rate < 0:
-            raise ValueError(f"Taux d'assurance négatif : {self.insurance_rate}")
+            raise BilingualError(
+                fr=f"Taux d'assurance négatif : {self.insurance_rate}",
+                en=f"Negative insurance rate: {self.insurance_rate}",
+            )
         if self.demurrage_usd < 0:
-            raise ValueError(f"Demurrage négatif : {self.demurrage_usd} USD")
+            raise BilingualError(
+                fr=f"Demurrage négatif : {self.demurrage_usd} USD",
+                en=f"Negative demurrage: {self.demurrage_usd} USD",
+            )
 
 
 @dataclass
