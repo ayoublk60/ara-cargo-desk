@@ -15,7 +15,7 @@ Toutes les données sont **fictives**. Aucune donnée réelle ou sous licence.
 
 Ce projet modélise les règles de laytime et de demurrage d'un affrètement au voyage de tanker, d'après le formulaire ASBATANKVOY (formulaire vierge de 1977, sans avenants). Il ne couvre pas le vrac sec (par exemple GENCON), qui suit d'autres règles.
 
-Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de diesel en zone ARA (Amsterdam-Rotterdam-Anvers). Tous les cas, noms de navires, dates et montants sont fictifs et servent à illustrer les calculs.
+Navire de référence fictif : tanker MR (Medium Range) transportant 37 000 t de diesel chargées en zone ARA (Amsterdam-Rotterdam-Anvers). Tous les cas, noms de navires, dates et montants sont fictifs et servent à illustrer les calculs.
 
 ## Scénario fictif
 
@@ -46,8 +46,7 @@ Le taux de demurrage est distinct du taux de fret. Le fret s'exprime en points W
 - `src/margin.py` : coût et marge d'une cargaison vendue CIF
 - `src/cargo_result.py` : lien entre les deux, le demurrage calculé alimente la marge
 - `app.py` : interface Streamlit (saisie et affichage, aucun calcul)
-- `tests/` : tests pytest
-- `data/` : cas fictifs
+- `tests/` : tests pytest, avec les cas fictifs calculés à la main
 
 Lancer les tests depuis la racine du projet :
 
@@ -96,7 +95,8 @@ Ce n'est pas une charte réelle, et les règles ci-dessous ne s'appliquent à au
 - **Début** : le plus tôt entre NOR + délai de grâce et l'arrivée à quai (clause 6). Le
   délai de grâce est un paramètre de la charte (`nor_grace_hours`), 6 h par défaut,
   hypothèse d'école.
-- **Fin** : déconnexion des tuyaux (clause 11).
+- **Fin** : la clause 11 prévoit la déconnexion des tuyaux. Simplification : le code utilise
+  la fin des opérations (`OPS_END`).
 - **Périodes exclues du laytime** (clause 7) : panne ou état du navire, trajet de l'ancrage
   au quai, vidange du ballast ou des slops, interdiction de travailler de nuit imposée par
   l'armateur ou le port.
@@ -260,7 +260,7 @@ Hypothèses :
   Hypothèse de projet : le vendeur le supporte et ne le refacture pas à l'acheteur.
 - **Assurance** : couverture à 110 % de la valeur de la facture de vente (source : cours).
 - **Arrondis** : aucun arrondi en cours de calcul, on garde les flottants ; seul
-  l'affichage arrondira.
+  l'affichage arrondit.
 - **Contrôles de cohérence** (`ValueError`, message en français) : quantité négative ou
   nulle, prix FOB, prix CIF ou flat rate négatif, WS négatif ou nul, taux d'assurance
   négatif, demurrage négatif. Les prix, le flat rate, le taux d'assurance et le demurrage
